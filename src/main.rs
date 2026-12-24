@@ -30,6 +30,30 @@ fn host_view(_: &Host, _: &mut Cx<Host>) -> El {
     el()
 }
 
+/// Open-source fonts bundled into the binary (subset to GB2312 + Latin; licences under
+/// assets/fonts/licenses). Each theme pairs a Latin face with a Chinese face via CSS-style
+/// family lists in `ui.rs`.
+const FONTS: &[&[u8]] = &[
+    include_bytes!("../assets/fonts/NotoSansSC-Regular.ttf"),
+    include_bytes!("../assets/fonts/NotoSansSC-Bold.ttf"),
+    include_bytes!("../assets/fonts/ChakraPetch-Medium.ttf"),
+    include_bytes!("../assets/fonts/ChakraPetch-SemiBold.ttf"),
+    include_bytes!("../assets/fonts/ChakraPetch-Bold.ttf"),
+    include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf"),
+    include_bytes!("../assets/fonts/JetBrainsMono-Medium.ttf"),
+    include_bytes!("../assets/fonts/NotoSerifSC-Regular.ttf"),
+    include_bytes!("../assets/fonts/NotoSerifSC-Bold.ttf"),
+    include_bytes!("../assets/fonts/Cinzel-SemiBold.ttf"),
+    include_bytes!("../assets/fonts/Cinzel-Bold.ttf"),
+    include_bytes!("../assets/fonts/EBGaramond-Regular.ttf"),
+    include_bytes!("../assets/fonts/EBGaramond-Medium.ttf"),
+    include_bytes!("../assets/fonts/EBGaramond-SemiBold.ttf"),
+    include_bytes!("../assets/fonts/EBGaramond-Italic.ttf"),
+    include_bytes!("../assets/fonts/FeihongKai-Regular.ttf"),
+    include_bytes!("../assets/fonts/FeihongKai-Medium.ttf"),
+    include_bytes!("../assets/fonts/MaShanZheng-Regular.ttf"),
+];
+
 struct PortPlan {
     tcp: PortPolicy,
     mcp: PortPolicy,
@@ -262,6 +286,8 @@ fn main() {
     let tray_slot: Arc<Mutex<Option<Tray>>> = Arc::new(Mutex::new(None));
 
     let mut app = App::new(AppSpec::<Host> {
+        fonts: FONTS,
+        families: ("Noto Sans SC, Chakra Petch, EB Garamond, Feihong Kai", "JetBrains Mono"),
         ..AppSpec::new("飞鸿", (1.0, 1.0), || Host, host_view)
     })
     .windowless()

@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use crate::model::{Flags, PortPolicy};
 use crate::server::{Deliver, OnChange};
 
-pub const APP_VERSION: &str = "0.4.0";
+pub const APP_VERSION: &str = "0.5.0";
 const MCP_PROTOCOL_DEFAULT: &str = "2025-06-18";
 const MCP_PROTOCOL_KNOWN: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 

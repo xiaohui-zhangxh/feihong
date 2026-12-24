@@ -1,6 +1,6 @@
 # 飞鸿 Feihong · 安装说明（未签名分发版）
 
-分发给同事 / 朋友的是 `dist/Feihong-0.4.0-macOS.dmg`（带封面的安装盘）与 `dist/Feihong-0.4.0-macOS.zip`，里面包含 `飞鸿.app`、`安装飞鸿.command` 与 `安装说明.txt`；DMG 窗口另有 `Applications` 快捷方式（拖进去即装）。本应用没有 Apple 开发者签名与公证，下载后 macOS 会因隔离属性（quarantine）拦截，常见提示：
+分发给同事 / 朋友的是 `dist/Feihong-0.5.0-macOS.dmg`（带封面的安装盘）与 `dist/Feihong-0.5.0-macOS.zip`，里面包含 `飞鸿.app`、`安装飞鸿.command` 与 `安装说明.txt`；DMG 窗口另有 `Applications` 快捷方式（拖进去即装）。本应用没有 Apple 开发者签名与公证，下载后 macOS 会因隔离属性（quarantine）拦截，常见提示：
 
 > 「飞鸿」已损坏，无法打开。你应该将它移到废纸篓。
 
@@ -8,7 +8,7 @@
 
 ## 方法一（推荐）：从 DMG 拖一下 + 清隔离属性
 
-1. 双击 `Feihong-0.4.0-macOS.dmg`，弹出带封面的安装窗口：左边「飞鸿」、右边「Applications」，中间是「拖动安装 / 一键复制到『应用程序』」的箭头；下方还有 `安装飞鸿.command` 与 `安装说明.txt`。
+1. 双击 `Feihong-0.5.0-macOS.dmg`，弹出带封面的安装窗口：左边「飞鸿」、右边「Applications」，中间是「拖动安装 / 一键复制到『应用程序』」的箭头；下方还有 `安装飞鸿.command` 与 `安装说明.txt`。
 2. 把「飞鸿」拖到右边的 `Applications` 文件夹（提示已存在时点「替换」）。
 3. 首次打开被拦截时，任选一种清理隔离属性：
    - **安装助手**：把 `安装飞鸿.command` 拖到桌面或从 zip 解压出来，右键 → 打开 → 弹窗再点打开；它会清除隔离属性、复制到 `/Applications/飞鸿.app`、校验并启动。
@@ -17,7 +17,7 @@
 
 ## 方法二：zip + 安装助手（或手动）
 
-1. 解压 `Feihong-0.4.0-macOS.zip`（不要在压缩包里直接双击），确认 `飞鸿.app`、`安装飞鸿.command`、`安装说明.txt` 在同一文件夹。
+1. 解压 `Feihong-0.5.0-macOS.zip`（不要在压缩包里直接双击），确认 `飞鸿.app`、`安装飞鸿.command`、`安装说明.txt` 在同一文件夹。
 2. 右键 `安装飞鸿.command` → 打开 → 弹窗再点打开（或终端输入 `bash ` 后把脚本拖进终端窗口回车）。
 3. 助手会依次：清除隔离属性 → 复制到 `/Applications/飞鸿.app` → 再清除隔离属性 → `codesign --verify` 自检 → `open` 启动。
 
@@ -44,7 +44,7 @@ cp -R 飞鸿.app /Applications/ && xattr -dr com.apple.quarantine /Applications/
    - `● MCP · 已接入 N 个 AI 客户端 · 127.0.0.1:<MCP端口>/mcp`（没客户端时是 `○ MCP · 尚未接入 AI 客户端 …`）
    - `已接入的 AI 客户端（N）▸`（有客户端时才出现，列出名字、版本、最近活跃、请求数）
    - `暂停接收信封`、`免打扰时不接收`
-   - `发一封测试信 ▸ 光讯 / 羊皮纸 · 火漆 / 尺素 · 飞鸽传书 / 三封连发`
+   - `发一封测试信 ▸ 光讯 / 羊皮纸 · 火漆 / 尺素 · 飞鸽传书 / 三封连发`（三套皮肤各配自己的开源字体：思源黑体 + Chakra Petch、思源宋体 + Cinzel / EB Garamond、毛笔楷书 + 霞鹜文楷子集，字体随程序内置、离线可用，许可在 App 的 Resources/licenses）
    - `复制 AI 接入提示词`、`打开 AI 接入说明`
    - `退出信封`
 4. 先看效果：菜单 →「发一封测试信」→ 选一个皮肤。
@@ -57,7 +57,7 @@ cp -R 飞鸿.app /Applications/ && xattr -dr com.apple.quarantine /Applications/
 
 ### 看完之后
 
-读完信点空白处、「收起」或按 Esc，信封会按主题播放一段销毁特效后消失：光讯「压平远航」（信纸压平化作光刃飞向深空，留星点熄灭）、羊皮纸「散作尘埃」（碎屑与暖雾向上飘散）、尺素「化墨 · 朱印余温」（墨晕墨点盘旋上升，朱印亮起朱红光晕与火星）。时长 1.25–1.5 秒；期间点击穿透，结束后才隐藏或让下一封飞入。
+读完信点空白处、点右下角按钮（「收起」/「折起」/「合笺」）或按 Esc，信封会按主题播放一段销毁特效后消失：光讯「压平远航」（信纸压平化作光刃飞向深空，留星点熄灭）、羊皮纸「散作尘埃」（碎屑与暖雾向上飘散）、尺素「化墨 · 朱印余温」（墨晕墨点盘旋上升，朱印亮起朱红光晕与火星）。时长 1.25–1.5 秒；期间点击穿透，结束后才隐藏或让下一封飞入。
 
 ### 两个开关的区别
 
@@ -92,7 +92,7 @@ cp -R 飞鸿.app /Applications/ && xattr -dr com.apple.quarantine /Applications/
 
 - macOS 13+；**Apple Silicon（arm64）**，Intel 机器需要另行交叉编译（同样未签名，同样按本说明处理）。
 - 只监听 `127.0.0.1`（默认从 TCP 7420 / HTTP 7421 起自动选空闲端口），不联网、不需要账号、不收集数据。
-- 分发物：`dist/Feihong-0.4.0-macOS.dmg`（带封面、可拖动安装）与 `dist/Feihong-0.4.0-macOS.zip`（内容相同，另含 `Applications` 快捷方式仅在 DMG 中）。
+- 分发物：`dist/Feihong-0.5.0-macOS.dmg`（带封面、可拖动安装）与 `dist/Feihong-0.5.0-macOS.zip`（内容相同，另含 `Applications` 快捷方式仅在 DMG 中）。
 - 重新打包：`./scripts/build-app.sh`（构建 release、生成带图标的 `飞鸿.app`、装入安装助手与安装说明、打 zip，并用 dmgbuild 按 `packaging/dmg-settings.py` 生成带封面与拖动箭头的 dmg）。
 
 ## 给维护者：打包与验证命令
@@ -100,10 +100,10 @@ cp -R 飞鸿.app /Applications/ && xattr -dr com.apple.quarantine /Applications/
 ```sh
 cd feihong
 ./scripts/build-app.sh
-unzip -l dist/Feihong-0.4.0-macOS.zip
+unzip -l dist/Feihong-0.5.0-macOS.zip
 
 # 模拟下载隔离：给副本加上 quarantine 属性，再跑安装助手到临时目录验证
-cp -R dist/飞鸿-0.4.0-macOS/飞鸿.app /tmp/Feihong-test.app
+cp -R dist/飞鸿-0.5.0-macOS/飞鸿.app /tmp/Feihong-test.app
 xattr -w com.apple.quarantine "0083;00000000;Safari;" /tmp/Feihong-test.app
 # 把测试副本放入临时“安装包目录”，执行：
 FEIHONG_INSTALL_DIR=/tmp/env-install FEIHONG_NO_OPEN=1 bash packaging/安装飞鸿.command

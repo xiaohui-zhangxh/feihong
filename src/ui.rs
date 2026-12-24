@@ -24,9 +24,21 @@ pub fn close_secs(theme: Theme) -> f64 {
     }
 }
 
-const SERIF: &str = "Songti SC";
-const SANS: &str = "PingFang SC";
-const HAND: &str = "Kaiti SC";
+// Bundled open-source fonts (assets/fonts), resolved as CSS-style family lists so Latin and
+// Chinese text in one run each land on their own face.
+// 光讯: Chakra Petch (HUD caps) + JetBrains Mono (data) + Noto Sans SC (Chinese).
+const SIG_UI: &str = "Chakra Petch, Noto Sans SC";
+const SIG_CN: &str = "Noto Sans SC";
+const SIG_MONO: &str = "JetBrains Mono, Noto Sans SC";
+// 羊皮纸: Cinzel (inscriptional caps) + EB Garamond (old-style text) + Noto Serif SC (Chinese).
+const PAR_CAPS: &str = "Cinzel, Noto Serif SC";
+const PAR_SERIF: &str = "Noto Serif SC";
+const PAR_TEXT: &str = "EB Garamond, Noto Serif SC";
+// 尺素: Ma Shan Zheng (brush display) + Feihong Kai (kai text) + EB Garamond (numerals).
+const FEA_BRUSH: &str = "Ma Shan Zheng, Feihong Kai";
+const FEA_KAI: &str = "Feihong Kai";
+const FEA_NUM: &str = "EB Garamond, Feihong Kai";
+const FEA_SEAL: &str = "Noto Serif SC";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -215,9 +227,6 @@ fn alpha(v: u32, a: f32) -> Color {
 fn st(size: f32, weight: f32, family: &'static str) -> TextStyle {
     TextStyle::new(size, weight).family(Family::Named(family))
 }
-fn mono(size: f32, weight: f32) -> TextStyle {
-    TextStyle::new(size, weight).family(Family::Mono)
-}
 fn txt(value: impl rune::IntoTextStr, style: TextStyle, color: Color) -> El {
     text(value).font(style).color(color)
 }
@@ -281,17 +290,6 @@ static ICON_POSTMARK: Icon = Icon {
     view: 100.0,
     body: r#"<g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="31" stroke-width="1"/><path d="M4 36c10-7 20 7 30 0s20 7 30 0" stroke-width="1.4"/><path d="M4 64c10-7 20 7 30 0s20 7 30 0" stroke-width="1.4"/></g>"#,
 };
-static ICON_FEATHER: Icon = Icon {
-    name: "feather",
-    view: 160.0,
-    body: r#"<path d="M26 154 C29 112 51 72 115 12 C105 54 96 92 70 122 C54 142 38 148 26 154 Z" fill="currentColor"/>"#,
-};
-static ICON_FEATHER_LINES: Icon = Icon {
-    name: "feather-lines",
-    view: 160.0,
-    body: r#"<path d="M26 154 C38 112 67 70 115 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><g fill="none" stroke="currentColor" stroke-width="1.6" opacity=".7"><path d="M51 110 C70 106 80 99 88 88"/><path d="M62 92 C82 88 93 80 99 68"/><path d="M75 73 C93 69 102 60 109 48"/><path d="M42 124 C58 124 67 120 75 114"/></g>"#,
-};
-
 // ---------------------------------------------------------------------------
 // View
 // ---------------------------------------------------------------------------
@@ -1034,19 +1032,29 @@ fn flight_fx(theme: Theme, p: f32) -> Option<El> {
             )
         }
         Theme::Feather => {
-            let lead = (p / 0.78).clamp(0.0, 1.0);
+            let lead = (p / 0.74).clamp(0.0, 1.0);
             if p > 0.82 {
                 return None;
             }
             let fade = 1.0 - smooth(0.56, 0.82, p);
-            let scale = 0.10 + 0.78 * ease_out_cubic(lead);
-            let feather = el().size(88.0, 141.0)
+            let scale = 0.26 + 0.68 * ease_out_cubic(lead);
+            let note = el().key("fx-feather").size(66.0, 96.0)
                 .scale(scale)
-                .rotate(-0.55 + 0.65 * ease_out_cubic(lead))
+                .rotate(-0.42 + 0.46 * ease_out_cubic(lead))
                 .opacity(fade)
                 .offset(0.0, -52.0 * (1.0 - ease_out_cubic(lead)))
-                .child(icon(&ICON_FEATHER, 141.0).absolute(-14.0, 0.0).color(alpha(0xEFE0C4, 0.95)).shadow(6.0, 16.0, Color::BLACK.alpha(0.45)));
-            Some(feather)
+                .shadow(8.0, 18.0, Color::BLACK.alpha(0.45))
+                .radius(2.0)
+                .linear_gradient(
+                    2.7,
+                    &[(0.0, hex(0xF8F0DF)), (0.58, hex(0xEFE2C8)), (1.0, hex(0xE1CFAB))],
+                )
+                .child(el().absolute(5.0, 5.0).size(56.0, 86.0).border(1.0, alpha(0xB23A2A, 0.55)))
+                .child(
+                    el().size(66.0, 96.0).center()
+                        .child(txt("信", st(30.0, 400.0, FEA_BRUSH), hex(0x9E2B25))),
+                );
+            Some(note)
         }
     }
 }
@@ -1118,8 +1126,8 @@ fn env_signal(letter: &Letter) -> El {
         icon(&ICON_FFOLD, 460.0).size(460.0, 300.0).absolute(0.0, 0.0).color(alpha(0x6FE3FF, 0.22)),
         // sender
         col().absolute(34.0, 26.0).gap(7.0)
-            .child(txt("FROM // 寄信人", mono(8.0, 500.0).tracking(1.8), muted))
-            .child(txt(letter.sender.clone(), st(23.0, 600.0, SANS).tracking(2.2), ice))
+            .child(txt("FROM // 寄信人", st(8.0, 500.0, SIG_UI).tracking(1.9), muted))
+            .child(txt(letter.sender.clone(), st(23.0, 700.0, SIG_CN).tracking(2.0), ice))
             .child(el().size(26.0, 1.0).fill(alpha(0x6FE3FF, 0.85))),
         // stamp
         col().absolute(368.0, 26.0)
@@ -1129,8 +1137,8 @@ fn env_signal(letter: &Letter) -> El {
             .gap(5.0)
             .fill(alpha(0x6FE3FF, 0.06))
             .border(1.0, alpha(0x6FE3FF, 0.55))
-            .child(txt(letter.icon.clone(), st(24.0, 600.0, SANS), cyan_soft))
-            .child(txt("TX · 01", mono(7.0, 500.0).tracking(1.2), hex(0x8FB6CA))),
+            .child(txt(letter.icon.clone(), st(24.0, 700.0, SIG_CN), cyan_soft))
+            .child(txt("TX · 01", st(7.0, 500.0, SIG_MONO).tracking(1.2), hex(0x8FB6CA))),
         // sigil (layered: rings, diamond, glyph, amber dots)
         el().absolute(178.0, 112.0).size(104.0, 104.0)
             .child(icon(&ICON_SIGIL, 104.0).absolute(0.0, 0.0).color(alpha(0x8BE9FF, 0.85)))
@@ -1142,7 +1150,10 @@ fn env_signal(letter: &Letter) -> El {
                     .fill(alpha(0x6FE3FF, 0.10))
                     .border(1.2, hex(0x8BE9FF)),
             )
-            .child(el().absolute(0.0, 0.0).size(104.0, 104.0).center().child(txt("信", st(20.0, 400.0, SERIF), hex(0xDDF7FF))))
+            .child(
+                el().absolute(0.0, 0.0).size(104.0, 104.0).center()
+                    .child(txt("信", st(20.0, 700.0, PAR_SERIF), hex(0xDDF7FF))),
+            )
             .child(el().absolute(49.5, -3.0).size(5.0, 5.0).radius(2.5).fill(amber))
             .child(el().absolute(49.5, 102.0).size(5.0, 5.0).radius(2.5).fill(amber))
             .child(el().absolute(-2.0, 51.0).size(4.0, 4.0).radius(2.0).fill(alpha(0x9BEBFF, 0.8)))
@@ -1151,10 +1162,10 @@ fn env_signal(letter: &Letter) -> El {
         row().absolute(34.0, 266.0).w(392.0).justify_between().items_center()
             .child(
                 row().gap(4.0).items_center()
-                    .child(txt("TO // 致", mono(8.5, 500.0).tracking(1.5), muted))
-                    .child(txt(letter.recipient.clone(), st(10.0, 500.0, SANS).tracking(0.8), hex(0xCFE6F2))),
+                    .child(txt("TO // 致", st(8.5, 500.0, SIG_UI).tracking(1.5), muted))
+                    .child(txt(letter.recipient.clone(), st(10.5, 500.0, SIG_CN).tracking(0.6), hex(0xCFE6F2))),
             )
-            .child(txt(format!("{} {}", letter.date, letter.time), mono(8.5, 500.0).tracking(1.1), muted)),
+            .child(txt(format!("{} {}", letter.date, letter.time), st(8.5, 500.0, SIG_MONO).tracking(1.0), muted)),
     ];
 
     let mut canvas = el().key("env-signal").size(460.0, 300.0)
@@ -1209,7 +1220,7 @@ fn env_parchment(letter: &Letter) -> El {
         .shadow(8.0, 14.0, Color::BLACK.alpha(0.42))
         .child(
             el().size(70.0, 70.0).radius(35.0).center().border(1.5, seal_ring)
-                .child(txt("信", st(31.0, 700.0, SERIF), alpha(0xF2D8BF, 0.93))),
+                .child(txt("信", st(31.0, 700.0, PAR_SERIF), alpha(0xF2D8BF, 0.93))),
         );
 
     let mut canvas = el().key("env-parchment").size(460.0, 300.0)
@@ -1240,8 +1251,8 @@ fn env_parchment(letter: &Letter) -> El {
         .child(seal)
         .child(
             col().absolute(31.0, 24.0).gap(5.0)
-                .child(txt("寄信人", st(8.5, 500.0, SANS).tracking(2.0), alpha(0x2C2118, 0.55)))
-                .child(txt(letter.sender.clone(), st(26.0, 400.0, HAND).tracking(1.0), ink)),
+                .child(txt("SCRIPTOR · 寄信人", st(8.0, 500.0, PAR_CAPS).tracking(1.9), alpha(0x2C2118, 0.56)))
+                .child(txt(letter.sender.clone(), st(26.0, 400.0, PAR_SERIF).tracking(1.2), ink)),
         )
         .child(
             el().absolute(366.0, 22.0)
@@ -1253,8 +1264,8 @@ fn env_parchment(letter: &Letter) -> El {
                 .shadow(2.0, 5.0, Color::BLACK.alpha(0.25))
                 .child(
                     col().size(58.0, 72.0).center().border(1.4, hex(0x6E1418)).gap(3.0)
-                        .child(txt(letter.icon.clone(), st(24.0, 500.0, SERIF), hex(0x6E1418)))
-                        .child(txt("E · 01", mono(7.0, 600.0).tracking(0.8), alpha(0x6E1418, 0.85))),
+                        .child(txt(letter.icon.clone(), st(24.0, 700.0, PAR_SERIF), hex(0x6E1418)))
+                        .child(txt("E · 01", st(7.0, 600.0, "Cinzel").tracking(1.2), alpha(0x6E1418, 0.85))),
                 ),
         )
         .child(
@@ -1262,21 +1273,24 @@ fn env_parchment(letter: &Letter) -> El {
                 .child(icon(&ICON_POSTMARK, 86.0).color(alpha(0x2C2118, 0.45)))
                 .child(
                     col().absolute(8.0, 28.0).w(70.0).items_center().align(Align::Center).gap(2.0)
-                        .child(txt(letter.date.clone(), mono(7.5, 500.0), alpha(0x2C2118, 0.62)))
-                        .child(txt(letter.time.clone(), mono(7.5, 500.0), alpha(0x2C2118, 0.62))),
+                        .child(txt(letter.date.clone(), st(8.0, 500.0, "EB Garamond").tracking(0.6), alpha(0x2C2118, 0.64)))
+                        .child(txt(letter.time.clone(), st(8.0, 500.0, "EB Garamond").tracking(0.6), alpha(0x2C2118, 0.64))),
                 ),
         )
         .child(
             row().absolute(32.0, 251.0).gap(8.0).items_center()
-                .child(txt("TO", mono(8.5, 500.0).tracking(1.7), alpha(0x2C2118, 0.55)))
-                .child(txt(format!("致 {}", letter.recipient), st(21.0, 400.0, HAND).tracking(1.0), alpha(0x2C2118, 0.9))),
+                .child(txt("TO", st(8.5, 500.0, PAR_CAPS).tracking(1.9), alpha(0x2C2118, 0.56)))
+                .child(txt(format!("致 {}", letter.recipient), st(21.0, 400.0, PAR_SERIF).tracking(1.0), alpha(0x2C2118, 0.9))),
+        )
+        .child(
+            text("SIGILLVM · EPISTOLA").absolute(0.0, 278.0).w(460.0).align(Align::Center)
+                .font(st(6.0, 600.0, "Cinzel").tracking(2.4)).color(alpha(0x2C2118, 0.36)),
         );
     canvas
 }
 
 fn env_feather(letter: &Letter) -> El {
-    let ink = hex(0x2A221B);
-    let kai = st(34.0, 400.0, HAND).tracking(1.5);
+    let kai = st(34.0, 400.0, FEA_KAI).tracking(2.0);
     let vermilion = alpha(0xB23A2A, 0.62);
 
     let to_chars: Vec<char> = format!("致{}台启", letter.recipient).chars().filter(|c| !c.is_whitespace()).collect();
@@ -1295,10 +1309,21 @@ fn env_feather(letter: &Letter) -> El {
     let from_top = (342.0 - n_from * from_step).clamp(94.0, 236.0);
     let from_col = vertical_chars(
         &from_chars,
-        st(from_size, 400.0, HAND).tracking(1.0),
+        st(from_size, 500.0, FEA_KAI).tracking(1.0),
         hex(0x4A3A2A),
         from_gap,
     );
+
+    // 题签：upper-left vertical label slip (尺素) in a vermilion-ruled frame.
+    let strip_chars: Vec<char> = "尺素".chars().collect();
+    let strip = el().absolute(36.0, 56.0)
+        .size(44.0, 118.0)
+        .radius(1.0)
+        .fill(alpha(0xFBF5E7, 0.94))
+        .border(1.2, alpha(0xB23A2A, 0.55))
+        .center()
+        .child(el().absolute(3.0, 3.0).size(38.0, 112.0).border(0.5, alpha(0xB23A2A, 0.36)))
+        .child(vertical_chars(&strip_chars, st(29.0, 400.0, FEA_BRUSH).tracking(2.0), hex(0x2A211A), 8.0));
 
     let seal = el().absolute(43.0, 352.0)
         .size(62.0, 62.0)
@@ -1309,7 +1334,7 @@ fn env_feather(letter: &Letter) -> El {
         .shadow(3.0, 6.0, Color::BLACK.alpha(0.28))
         .child(
             el().size(54.0, 54.0).radius(3.0).center().border(1.5, alpha(0xF7EEDC, 0.28))
-                .child(txt("信", st(34.0, 700.0, SERIF), hex(0xF7EEDC))),
+                .child(txt("信", st(34.0, 700.0, FEA_SEAL), hex(0xF7EEDC))),
         );
 
     el().key("env-feather")
@@ -1330,23 +1355,19 @@ fn env_feather(letter: &Letter) -> El {
         )
         .child(
             text("尺 素 · 飞 鸽 传 书").absolute(0.0, 24.0).w(350.0).align(Align::Center)
-                .font(mono(9.0, 500.0).tracking(2.4)).color(alpha(0x78482F, 0.52)),
+                .font(st(9.5, 700.0, FEA_SEAL).tracking(2.8)).color(alpha(0x78482F, 0.55)),
         )
-        .child(
-            el().absolute(36.0, 46.0).size(92.0, 150.0).rotate(-0.31)
-                .child(icon(&ICON_FEATHER, 150.0).absolute(-20.0, 0.0).color(alpha(0x3A322A, 0.85)))
-                .child(icon(&ICON_FEATHER_LINES, 150.0).absolute(-20.0, 0.0).color(alpha(0xEFE2CA, 0.8))),
-        )
+        .child(strip)
         .child(el().absolute(268.0, 54.0).child(to_col))
-        .child(el().absolute(50.0, from_top).child(from_col))
+        .child(el().absolute(92.0, from_top).child(from_col))
         .child(seal)
         .child(
             el().absolute(0.0, 0.0).size(350.0, 452.0).border(1.0, alpha(0x3A2410, 0.14)),
         )
         .child(
-            row().absolute(40.0, 420.0).gap(4.0).items_center()
-                .child(txt("TO", mono(7.5, 500.0).tracking(1.6), ink.alpha(0.5)))
-                .child(txt(letter.stamp.clone(), mono(7.5, 500.0).tracking(0.8), alpha(0x4A3A2A, 0.55))),
+            row().absolute(40.0, 420.0).gap(5.0).items_center()
+                .child(el().size(4.0, 4.0).radius(2.0).fill(alpha(0xB23A2A, 0.75)))
+                .child(txt(letter.stamp.clone(), st(8.5, 500.0, FEA_NUM).tracking(1.0), alpha(0x4A3A2A, 0.62))),
         )
 }
 
@@ -1377,6 +1398,7 @@ fn visual_card(letter: &Letter) -> El {
 
 fn close_button(
     label: &str,
+    style: TextStyle,
     text_color: Color,
     border: Color,
     fill: Option<Color>,
@@ -1390,7 +1412,7 @@ fn close_button(
         .border(1.0, border)
         .hit()
         .on_press(|s: &mut Envelope| s.request_close())
-        .child(txt(label, st(11.5, 500.0, SANS).tracking(1.2), text_color));
+        .child(txt(label, style, text_color));
     if let Some(f) = fill {
         b = b.fill(f);
     }
@@ -1419,13 +1441,13 @@ fn card_signal(letter: &Letter) -> El {
             .child(
                 row().gap(8.0).items_center()
                     .child(el().size(6.0, 6.0).radius(3.0).fill(cyan))
-                    .child(txt("INCOMING TRANSMISSION // 已解密", mono(9.0, 500.0).tracking(1.4), cyan_soft)),
+                    .child(txt("INCOMING TRANSMISSION // 已解密", st(9.0, 600.0, SIG_UI).tracking(1.5), cyan_soft)),
             )
-            .child(txt(format!("{} {}", letter.date, letter.time), mono(9.0, 500.0).tracking(1.0), muted)),
+            .child(txt(format!("{} {}", letter.date, letter.time), st(9.0, 500.0, SIG_MONO).tracking(1.0), muted)),
     );
     // title
     content = content.child(
-        txt(letter.title.clone(), st(27.0, 600.0, SANS).tracking(0.8).lh(37.0), hex(0xF2FAFF))
+        txt(letter.title.clone(), st(27.0, 700.0, SIG_CN).tracking(0.6).lh(37.0), hex(0xF2FAFF))
             .w_full()
             .wrap()
             .mt(18.0),
@@ -1441,25 +1463,25 @@ fn card_signal(letter: &Letter) -> El {
         row().mt(16.0).gap(20.0).items_center()
             .child(
                 row().gap(6.0).items_center()
-                    .child(txt("FROM", mono(9.5, 500.0).tracking(1.2), muted))
-                    .child(txt(letter.sender.clone(), st(11.5, 500.0, SANS).tracking(0.3), hex(0xD7E8F3))),
+                    .child(txt("FROM", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
+                    .child(txt(letter.sender.clone(), st(11.5, 500.0, SIG_CN).tracking(0.3), hex(0xD7E8F3))),
             )
             .child(
                 row().gap(6.0).items_center()
-                    .child(txt("TO", mono(9.5, 500.0).tracking(1.2), muted))
-                    .child(txt(letter.recipient.clone(), st(11.5, 500.0, SANS).tracking(0.3), hex(0xD7E8F3))),
+                    .child(txt("TO", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
+                    .child(txt(letter.recipient.clone(), st(11.5, 500.0, SIG_CN).tracking(0.3), hex(0xD7E8F3))),
             )
             .child(
                 row().gap(6.0).items_center()
-                    .child(txt("ICON", mono(9.5, 500.0).tracking(1.2), muted))
-                    .child(txt(letter.icon.clone(), st(12.0, 500.0, SANS), hex(0xD7E8F3))),
+                    .child(txt("ICON", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
+                    .child(txt(letter.icon.clone(), st(12.0, 500.0, SIG_CN), hex(0xD7E8F3))),
             ),
     );
     // body
     let mut body = col().mt(20.0).w_full().gap(10.0);
     for p in paragraphs(&letter.body) {
         body = body.child(
-            txt(p, st(14.5, 400.0, SANS).lh(28.0).tracking(0.2), hex(0xC2D5E3))
+            txt(p, st(14.5, 400.0, SIG_CN).lh(28.0).tracking(0.2), hex(0xC2D5E3))
                 .w_full()
                 .wrap(),
         );
@@ -1468,18 +1490,25 @@ fn card_signal(letter: &Letter) -> El {
     // sign
     content = content.child(
         row().mt(22.0).w_full().justify_between().items_center()
-            .child(txt(format!("—— {}", letter.sender), st(15.0, 600.0, SANS).tracking(1.2), hex(0xE7F4FC)))
+            .child(txt(format!("—— {}", letter.sender), st(15.0, 700.0, SIG_CN).tracking(1.2), hex(0xE7F4FC)))
             .child(
                 el().size(38.0, 38.0).radius(19.0).center().border(1.2, alpha(0x8BE9FF, 0.85))
-                    .child(txt("信", st(16.0, 400.0, SERIF), hex(0xDDF7FF))),
+                    .child(txt("信", st(16.0, 700.0, PAR_SERIF), hex(0xDDF7FF))),
             ),
     );
     // footer
     content = content.child(el().w_full().h(1.0).fill(alpha(0x6FE3FF, 0.14)).mt(22.0));
     content = content.child(
         row().mt(14.0).w_full().justify_between().items_center()
-            .child(txt("点击空白处收起 · Esc 也可", st(11.0, 400.0, SANS), muted))
-            .child(close_button("收起", hex(0xDDF6FF), alpha(0x6FE3FF, 0.6), Some(alpha(0x6FE3FF, 0.07)), 2.0)),
+            .child(txt("点击空白处收起 · Esc 亦可", st(11.0, 400.0, SIG_MONO).tracking(0.3), muted))
+            .child(close_button(
+                "收起",
+                st(11.5, 500.0, SIG_CN).tracking(1.6),
+                hex(0xDDF6FF),
+                alpha(0x6FE3FF, 0.6),
+                Some(alpha(0x6FE3FF, 0.07)),
+                2.0,
+            )),
     );
 
     el().key("card-signal")
@@ -1516,7 +1545,7 @@ fn card_parchment(letter: &Letter) -> El {
     let body_color = hex(0x30261D);
     let cap_color = hex(0x241C15);
 
-    let mut content = col().w_full().gap(0.0).px(34.0).py(27.0);
+    let mut content = col().w_full().gap(0.0).px(34.0).py(26.0);
 
     content = content.child(
         row().w_full().justify_between().items_center()
@@ -1529,39 +1558,51 @@ fn card_parchment(letter: &Letter) -> El {
                                 [22.0, 22.0],
                                 &[(0.0, hex(0xC4574B)), (0.52, hex(0x7A161A)), (1.0, hex(0x40090C))],
                             )
-                            .child(txt(letter.icon.clone(), st(13.0, 500.0, SERIF), hex(0xF2D8BF))),
+                            .child(txt(letter.icon.clone(), st(13.0, 700.0, PAR_SERIF), hex(0xF2D8BF))),
                     )
-                    .child(txt("羊皮纸 · 已拆封", st(9.5, 500.0, SANS).tracking(1.6), deep_red)),
+                    .child(txt("EPISTOLA · 已启封", st(9.0, 500.0, PAR_CAPS).tracking(1.8), deep_red)),
             )
-            .child(txt(letter.stamp.clone(), mono(9.5, 500.0).tracking(1.0), hex(0x7B6A54))),
+            .child(
+                txt(letter.stamp.clone(), st(10.5, 400.0, PAR_TEXT).italic().tracking(0.8), hex(0x7B6A54)),
+            ),
     );
     content = content.child(
-        txt(letter.title.clone(), st(28.0, 700.0, SERIF).lh(38.0).tracking(0.5), cap_color)
+        txt(letter.title.clone(), st(29.0, 700.0, PAR_SERIF).lh(39.0).tracking(0.4), cap_color)
             .w_full()
             .wrap()
-            .mt(18.0),
+            .mt(17.0),
     );
-    content = content.child(el().size(36.0, 2.0).fill(deep_red).mt(12.0));
+    // Short vermilion rule with a diamond finial.
+    content = content.child(
+        row().mt(13.0).gap(6.0).items_center()
+            .child(el().size(34.0, 1.6).fill(deep_red))
+            .child(el().size(4.6, 4.6).rotate(0.785).fill(alpha(0x7A161A, 0.85))),
+    );
     content = content.child(
         row().mt(12.0).gap(9.0).items_center()
-            .child(txt(letter.sender.clone(), st(12.0, 500.0, SANS), hex(0x2D241B)))
-            .child(el().size(3.0, 3.0).radius(1.5).fill(hex(0xAE9C82)))
-            .child(txt(format!("致 {}", letter.recipient), st(12.0, 400.0, SANS), hex(0x786650))),
+            .child(txt(letter.sender.clone(), st(12.0, 700.0, PAR_SERIF).tracking(0.5), hex(0x2D241B)))
+            .child(el().size(2.8, 2.8).radius(1.4).fill(hex(0xAE9C82)))
+            .child(txt(format!("致 {}", letter.recipient), st(12.0, 400.0, PAR_SERIF).tracking(0.4), hex(0x6E5C46))),
     );
 
-    // Body, with a drop cap on the first paragraph.
-    let mut body = col().mt(16.0).w_full().gap(10.0);
+    // Body, with an illuminated (boxed, rubricated) drop cap on the first paragraph.
+    let mut body = col().mt(17.0).w_full().gap(11.0);
     let paras = paragraphs(&letter.body);
     for (i, p) in paras.into_iter().enumerate() {
         if i == 0 {
             let mut chars = p.chars();
             if let Some(first) = chars.next() {
                 let rest: String = chars.collect();
+                let cap = el().size(42.0, 46.0).radius(2.0)
+                    .fill(alpha(0x7A161A, 0.07))
+                    .border(1.0, alpha(0x7A161A, 0.46))
+                    .center()
+                    .child(txt(first.to_string(), st(28.0, 700.0, PAR_SERIF), deep_red));
                 body = body.child(
-                    row().w_full().items_start().gap(6.0)
-                        .child(txt(first.to_string(), st(40.0, 700.0, SERIF).lh(42.0), deep_red))
+                    row().w_full().items_start().gap(9.0)
+                        .child(cap)
                         .child(
-                            txt(rest, st(14.5, 400.0, SANS).lh(28.0).tracking(0.2), body_color)
+                            txt(rest, st(14.5, 400.0, PAR_SERIF).lh(29.0).tracking(0.3), body_color)
                                 .grow(1.0)
                                 .wrap(),
                         ),
@@ -1570,7 +1611,7 @@ fn card_parchment(letter: &Letter) -> El {
             }
         }
         body = body.child(
-            txt(p, st(14.5, 400.0, SANS).lh(28.0).tracking(0.2), body_color)
+            txt(p, st(14.5, 400.0, PAR_SERIF).lh(29.0).tracking(0.3), body_color)
                 .w_full()
                 .wrap(),
         );
@@ -1578,25 +1619,34 @@ fn card_parchment(letter: &Letter) -> El {
     content = content.child(body);
 
     content = content.child(
-        row().mt(18.0).w_full().justify_between().items_end()
+        row().mt(20.0).w_full().justify_between().items_end()
+            .child(txt(letter.sender.clone(), st(23.0, 700.0, PAR_SERIF).tracking(0.8), ink).rotate(-0.04))
             .child(
-                txt(letter.sender.clone(), st(24.0, 400.0, HAND), ink).rotate(-0.05),
-            )
-            .child(
-                el().size(38.0, 38.0).radius(19.0).center()
-                    .radial_gradient(
-                        [0.34, 0.28],
-                        [28.0, 28.0],
-                        &[(0.0, hex(0xC4574B)), (0.48, hex(0x7A161A)), (1.0, hex(0x40090C))],
+                col().items_end().gap(3.0)
+                    .child(
+                        el().size(40.0, 40.0).radius(20.0).center()
+                            .radial_gradient(
+                                [0.34, 0.28],
+                                [29.0, 29.0],
+                                &[(0.0, hex(0xC4574B)), (0.48, hex(0x7A161A)), (1.0, hex(0x40090C))],
+                            )
+                            .child(txt("信", st(15.0, 700.0, PAR_SERIF), hex(0xF2D8BF))),
                     )
-                    .child(txt("信", st(14.0, 700.0, SERIF), hex(0xF2D8BF))),
+                    .child(txt("SIGILLVM", st(6.0, 600.0, "Cinzel").tracking(2.0), alpha(0x7A161A, 0.55))),
             ),
     );
-    content = content.child(el().w_full().h(1.0).fill(alpha(0x462D14, 0.16)).mt(20.0));
+    content = content.child(el().w_full().h(1.0).fill(alpha(0x462D14, 0.16)).mt(18.0));
     content = content.child(
-        row().mt(12.0).w_full().justify_between().items_center()
-            .child(txt("点击空白处收起 · Esc 也可", st(11.0, 400.0, SANS), hex(0x85735C)))
-            .child(close_button("收起", ink, alpha(0x2C2118, 0.55), None, 15.0)),
+        row().mt(11.0).w_full().justify_between().items_center()
+            .child(txt("轻点空白处折起信笺 · Esc 亦可", st(11.0, 400.0, PAR_TEXT).tracking(0.6), hex(0x85735C)))
+            .child(close_button(
+                "折起",
+                st(11.5, 600.0, PAR_SERIF).tracking(1.8),
+                ink,
+                alpha(0x2C2118, 0.55),
+                None,
+                15.0,
+            )),
     );
 
     el().key("card-parchment")
@@ -1613,17 +1663,16 @@ fn card_parchment(letter: &Letter) -> El {
         .shadow(34.0, 62.0, Color::BLACK.alpha(0.62))
         .padding(12.0)
         .child(
-            content
-                .border(1.0, alpha(0x6E1E18, 0.32))
-                .radius(1.0),
+            // Double ruled frame: outer vermilion hairline + inner hairline.
+            el().w_full().border(1.0, alpha(0x6E1E18, 0.42)).padding(4.0)
+                .child(content.w_full().border(1.0, alpha(0x6E1E18, 0.22)).radius(1.0)),
         )
 }
 
 fn card_feather(letter: &Letter) -> El {
-    let ink = hex(0x26231F);
     let red = hex(0xB23A2A);
 
-    // Vertical body columns: chars_per_column chars top-to-bottom, ordered right-to-left.
+    // Vertical body columns: per_col chars top-to-bottom, ordered right-to-left.
     let flat: String = paragraphs(&letter.body).join("　");
     let chars: Vec<char> = flat.chars().collect();
     let per_col: usize = 13;
@@ -1642,65 +1691,96 @@ fn card_feather(letter: &Letter) -> El {
     let title_chars: Vec<char> = letter.title.chars().filter(|c| !c.is_whitespace()).collect();
     let sign_text: Vec<char> = format!("{}谨启", letter.sender).chars().filter(|c| !c.is_whitespace()).collect();
 
-    let mut columns: Vec<El> = Vec::new();
-    // Leftmost: signature block with the red seal overlapping it.
+    let area_h = 350.0;
+    // (width, column) left to right; widths drive both the cells and the 朱丝栏 rules.
+    let mut cols: Vec<(f32, El)> = Vec::new();
+
+    // Leftmost: signature block with the vermilion seal overlapping it.
     let sign_block = el().key("han-sign")
-        .w(74.0)
-        .h(350.0)
+        .w(76.0)
+        .h(area_h)
         .child(
-            el().absolute(24.0, 42.0)
-                .child(vertical_chars(&sign_text, st(21.0, 400.0, HAND).tracking(1.4), hex(0x3A2F24), 7.0)),
+            el().absolute(22.0, 40.0)
+                .child(vertical_chars(&sign_text, st(21.0, 500.0, FEA_KAI).tracking(1.6), hex(0x3A2F24), 7.0)),
         )
         .child(
-            el().absolute(4.0, 274.0).size(56.0, 56.0).radius(4.0).rotate(-0.07).center()
+            el().absolute(8.0, 266.0).size(58.0, 58.0).radius(4.0).rotate(-0.07).center()
                 .fill(red)
                 .shadow(3.0, 6.0, Color::BLACK.alpha(0.25))
-                .child(txt("信", st(30.0, 700.0, SERIF), hex(0xF7EEDC))),
+                .child(
+                    el().size(50.0, 50.0).radius(3.0).center().border(1.2, alpha(0xF7EEDC, 0.30))
+                        .child(txt("信", st(36.0, 400.0, FEA_BRUSH), hex(0xF7EEDC))),
+                ),
         );
-    columns.push(sign_block);
+    cols.push((76.0, sign_block));
 
     chunks.reverse();
     for chunk in &chunks {
-        columns.push(vertical_chars(
-            chunk,
-            st(15.0, 400.0, SERIF).tracking(0.6),
-            hex(0x2C2720),
-            7.5,
+        cols.push((
+            36.0,
+            vertical_chars(chunk, st(15.5, 400.0, FEA_KAI).tracking(0.8), hex(0x2C2720), 7.0),
         ));
     }
-    // Rightmost: title column.
-    columns.push(vertical_chars(
-        &title_chars,
-        st(27.0, 700.0, SERIF).tracking(1.5),
-        hex(0x211D18),
-        4.0,
-    ));
-
-    let mut area = row().mt(14.0).h(350.0).items_start().justify_start().gap(16.0);
-    for c in columns {
-        area = area.child(c);
+    // Rightmost: title column(s), 8 characters per column, in brush script.
+    let title_chunks: Vec<Vec<char>> = if title_chars.is_empty() {
+        Vec::new()
+    } else {
+        title_chars.chunks(8).map(|c| c.to_vec()).collect()
+    };
+    for chunk in title_chunks.iter().rev() {
+        cols.push((
+            44.0,
+            vertical_chars(chunk, st(30.0, 400.0, FEA_BRUSH).tracking(1.6), hex(0x211D18), 4.0),
+        ));
     }
+
+    let total_w: f32 = cols.iter().map(|(w, _)| *w).sum::<f32>().max(1.0);
+    let mut area = el().size(total_w, area_h);
+    // 朱丝栏: faint vermilion rules between the columns.
+    let mut x = 0.0;
+    for (i, (w, _)) in cols.iter().enumerate() {
+        x += *w;
+        if i + 1 < cols.len() {
+            area = area.child(
+                el().key(format!("rule{i}"))
+                    .absolute(x - 0.5, 2.0)
+                    .size(1.0, area_h - 4.0)
+                    .fill(alpha(0xB23A2A, 0.13)),
+            );
+        }
+    }
+    let mut row_el = row().size(total_w, area_h).items_start();
+    for (w, c) in cols {
+        row_el = row_el.child(col().w(w).h(area_h).items_center().child(c));
+    }
+    area = area.child(row_el);
 
     let mut inner = col().w_full().gap(0.0).px(26.0).py(18.0);
     inner = inner.child(
         row().w_full().justify_between().items_center()
             .child(
                 row().gap(7.0).items_center()
-                    .child(txt("尺素", st(11.0, 700.0, SERIF).tracking(2.4), hex(0x9E2B25)))
-                    .child(txt(format!("· 已拆封 · {}", letter.icon), st(9.5, 500.0, SANS).tracking(1.2), hex(0x8A755C))),
+                    .child(txt("尺素", st(16.0, 400.0, FEA_BRUSH).tracking(1.6), hex(0x9E2B25)))
+                    .child(txt("· 已启封", st(10.0, 500.0, FEA_KAI).tracking(1.4), hex(0x8A755C))),
             )
-            .child(txt(format!("{} {}", letter.date, letter.time), mono(9.5, 500.0).tracking(1.2), hex(0x8A755C))),
+            .child(txt(format!("{} {}", letter.date, letter.time), st(10.5, 500.0, FEA_NUM).tracking(1.0), hex(0x8A755C))),
     );
-    inner = inner.child(el().w_full().h(1.0).fill(alpha(0xB23A2A, 0.24)).mt(10.0));
-    inner = inner.child(area);
+    inner = inner.child(el().w_full().h(1.0).fill(alpha(0xB23A2A, 0.24)).mt(9.0));
+    inner = inner.child(col().mt(14.0).w_full().items_center().child(area));
     inner = inner.child(el().w_full().h(1.0).fill(alpha(0xB23A2A, 0.22)).mt(6.0));
     inner = inner.child(
         row().mt(10.0).w_full().justify_between().items_center()
-            .child(txt("点击空白处收起 · Esc 也可", st(11.0, 400.0, SANS), hex(0x857056)))
-            .child(close_button("收起", hex(0x8E2420), alpha(0x9E2B25, 0.6), None, 2.0)),
+            .child(txt("轻点空白处合笺 · Esc 亦可", st(11.0, 500.0, FEA_KAI).tracking(0.8), hex(0x857056)))
+            .child(close_button(
+                "合笺",
+                st(11.5, 500.0, FEA_KAI).tracking(1.8),
+                hex(0x8E2420),
+                alpha(0x9E2B25, 0.6),
+                None,
+                2.0,
+            )),
     );
 
-    let _ = ink;
     el().key("card-feather")
         .w(500.0)
         .padding(1.0)

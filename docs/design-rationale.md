@@ -2,6 +2,8 @@
 
 风格板：`docs/style-tile.html`（截图 `docs/style-tile.png`）。上一版暖纸火漆留档在 `docs/style-tile-rev01.html` / `style-tile-rev01.png`。新建项目，无既有风格体系，本页建立基线。
 
+> **0.5.0 更新**：三套主题改为内置 OFL 开源字体，并打磨了信封 / 信纸的字体、排版与细节（羊皮纸双线框与花体首字母、尺素题签与朱丝栏、光讯 HUD 标签等）；第 1–3 节里关于系统字体与部分装饰元素的描述以第 8 节为准。
+
 ## 0. 两个大方向
 
 - **方向 A · 科技未来「光讯 SIGNAL」**（`theme: signal`）
@@ -66,3 +68,36 @@
 - **羊皮纸 · 散作尘埃**：欧洲中世纪纸本的结局不是燃烧而是风化——暖色雾团只做很淡的底（峰值 alpha 0.20，避免变成棕色烟雾），主体是 74 粒米白/金箔/赭褐/火漆红/纸白散点向外上方飘散，加 8 粒柔光尘埃；失重、雾化。火漆红占比约 16%，把卡面的封蜡颜色带进尘埃。
 - **尺素 · 化墨 · 朱印余温**：中国书画的销毁是「墨入水」而不是撕裂——墨色/花青竖长墨晕像笔洗里的墨丝上浮，墨点带螺旋（`sin` 横向摆动）上升，纸灰残片像小蝶翻转（受「纸灰化蝶」意象启发但不画具体蝴蝶）；左下朱印位置亮起朱红光晕 + 扩散的印泥圆环 + 朱金火星，让红色在墨色里留到最后。
 - **实现要点**：所有粒子用确定性哈希 `rnd(seed)`（同封每次一致）；关闭阶段时长按主题 `close_secs(theme)`；每个动态元素带稳定 `key()`（Rune 按位置复用无 key 的渐变元素时会留下上一帧的填充色，导致色块错乱——发射前用无头帧序列逐帧检查发现并修正）；用 `tx.request_poll()` 保证 1.25–1.5 秒的帧循环不被截断。连续帧见 `docs/verification/close-{signal,parchment,feather}.png`。
+
+
+## 8. 字体与主题细节打磨（0.5.0，2026-12-25）
+
+### 8.1 字体：每个主题一套开源字体（全部 SIL OFL 1.1，子集内置）
+
+| 主题 | 拉丁 / 数字 | 中文 | 为什么是它 |
+|---|---|---|---|
+| 光讯 `signal` | Chakra Petch 500/600/700 · JetBrains Mono 400/500 | Noto Sans SC 400/700 | Chakra Petch 的切角方形字正好呼应信封的切角玻璃壳与 HUD 挂角；JetBrains Mono 只用于时间戳 / 数据标签，做出「遥测读数」感；中文用思源黑体，干净、屏幕可读性高 |
+| 羊皮纸 `parchment` | Cinzel 600/700 · EB Garamond 400/500/600 + Italic | Noto Serif SC 400/700 | Cinzel 是罗马碑铭大写（铭文 `SIGILLVM · EPISTOLA`、`SCRIPTOR`、`E · 01`），EB Garamond 是文艺复兴旧式衬线（邮戳日期、斜体页眉时间），中文用思源宋体对应古书印刷体；不用花体 blackletter——正文全中文时哥特体无法混排，且可读性差 |
+| 尺素 `feather` | EB Garamond（日期） | Ma Shan Zheng（标题 / 题签 / 印章）· Feihong Kai（正文 / 落款）· Noto Serif SC（印刷体小标题、印章） | 毛笔楷书（马善政）做标题、题签与朱印，正文用楷体（霞鹜文楷子集），对应尺牍 / 笺纸的书写传统；日期数字用 EB Garamond 旧式数字，比等宽字体更合纸墨气质 |
+
+- **为什么不用系统字体**：系统字体因 macOS 版本而异且不随开源软件分发；内置 OFL 子集后每个主题在任何机器 / 离线环境下都一致。代价是二进制约 +25 MB：原始字体合计约 90 MB，按 GB2312 + ASCII + 常用标点 + 源码/文档用字子集化后压到 25 MB（Ma Shan Zheng 5.5 MB、Feihong Kai 2×3.5 MB、Noto Serif SC 2×3.3 MB、Noto Sans SC 2×2.4 MB，拉丁字体合计不到 1 MB）。
+- **子集与许可**：Noto Sans SC / Noto Serif SC / JetBrains Mono / Cinzel / EB Garamond 由可变字体实例化为静态字重并统一 typographic family，Rune 按 OS/2 weight 选字重；`Feihong Kai` 基于 LXGW WenKai v1.530，因修改（子集化）依 OFL 保留名条款改用独立家族名，版权与 OFL 原文保留在 `assets/fonts/licenses/`，构建时随 `.app` 放进 `Contents/Resources/licenses/`。`Noto Sans SC` 的 OFL 保留名 `Source` 未被使用。
+- **混排**：`Family::Named("Chakra Petch, Noto Sans SC")` 等 CSS 风格列表，拉丁 / 数字走拉丁字体，中文走中文字体；这比 Rune 的 `span_family` 逐段切分稳，因为发信人 / 标题都是用户输入的混合字符串。
+
+### 8.2 信封细节（元素位置按主题语法重新摆过）
+
+- **光讯**：`FROM // 寄信人` 用 Chakra Petch + 思源黑体、`TO // 致 收信人` 对称；徽章 `TX · 01` 用 JetBrains Mono；锁环里的「信」用思源宋体 Bold，与阅读卡圆形印一致。
+- **羊皮纸**：左上改为拉丁—中文双题 `SCRIPTOR · 寄信人`（Cinzel + 思源宋体）；邮票角标 `E · 01` 改 Cinzel；邮戳日期改 EB Garamond；收信人行去掉重复的「致」（原 `TO 致 致 老板`），底边居中补 `SIGILLVM · EPISTOLA` 铭文，收束火漆印章。
+- **尺素**：去掉西方羽毛笔（此前图标评审已指出羽毛是西方母题），换成左上**朱框题签「尺素」**（马善政毛笔），位置在寄信人列左上方、不与「… 缄」冲突；寄信人列右移到 x=92 避开题签；顶部印刷体 `尺 素 · 飞 鸽 传 书` 用思源宋体；底部 `TO` 现代标签换成朱点 + EB Garamond 日期；飞入时的引导物从一根羽毛改成一张写着毛笔「信」的素笺。长寄信人仍自动缩字号，且落在题签下方不会重叠。
+
+### 8.3 展开信纸细节
+
+- **光讯**：顶栏 `INCOMING TRANSMISSION // 已解密`（Chakra Petch + 思源黑体）与 JetBrains Mono 时间戳；标题思源黑体 700；`FROM / TO / ICON` 标签 Chakra Petch SemiBold 小字距；正文思源黑体 14.5 / 行高 28；页脚提示用 `JetBrains Mono, Noto Sans SC` 列表，让 `Esc` 自动变等宽；按钮「收起」。
+- **羊皮纸**：外层 12pt 留白内加**双线框**（外朱线 42% + 4pt 间隔 + 内细线 22%），像手抄本边框；页眉火漆徽记 + `EPISTOLA · 已启封`（Cinzel + 思源宋体）+ EB Garamond 斜体时间；标题思源宋体 700 29pt；朱红短线尾接菱形饰；正文思源宋体 14.5 / 行高 29，首字改为 **42×46 红框红字** 的「花体首字母」盒（原版是无框大字，跟中文正文基线不齐）；落款思源宋体 700 微旋 -0.04；火漆印下加 Cinzel `SIGILLVM` 小字；页脚 `轻点空白处折起信笺 · Esc 亦可`（EB Garamond + 思源宋体）；按钮「折起」。
+- **尺素**：标题列改用马善政毛笔 30pt（每列 8 字，超长标题自动分列）；正文列飞鸿楷 15.5 / 字距 0.8；落款飞鸿楷 Medium；**朱丝栏**：按列宽（落款 76 / 正文 36 / 标题 44）计算并在列间画 1px 朱线（13% 透明），整块列区居中；朱印内「信」改毛笔楷书，像手刻印章；页眉毛笔「尺素」+ `· 已启封`、EB Garamond 日期；页脚 `轻点空白处合笺 · Esc 亦可` 与「合笺」按钮（原文案「点击空白处收起 · Esc 也可」太现代）。省去原来的 `· 信`（与印章重复）与未使用的 icon。
+
+### 8.4 验证与边界
+
+- 无头快照（950×775）重拍 `docs/verification/rest-*.png` / `open-*.png`；销毁特效连续帧重拍 `docs/verification/close-*.png`（新卡片为起始帧）。
+- 三套主题的真实字形确认：光讯标题 / 正文为思源黑体、HUD 标签为 Chakra Petch、时间戳为 JetBrains Mono；羊皮纸标题正文为思源宋体、`EPISTOLA` / `SIGILLVM` 为 Cinzel + 衬线、斜体日期为 EB Garamond Italic；尺素标题 / 题签 / 印章为马善政毛笔、正文落款为飞鸿楷。`✦`、`⚜` 不在内置子集中，由系统字体回退渲染正常。
+- 边界：字体子集只含 GB2312 + ASCII + 常用标点 + 本仓库源码 / 文档用字，生僻字会回退系统字体；尺素长正文仍受列宽限制（文档已写明）。

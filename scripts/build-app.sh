@@ -17,6 +17,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp target/release/feihong "$APP/Contents/MacOS/feihong"
 cp assets/icon.icns "$APP/Contents/Resources/icon.icns"
+# SIL OFL requires the font licences to travel with the binary that embeds the subsets.
+mkdir -p "$APP/Contents/Resources/licenses"
+cp assets/fonts/licenses/*.txt "$APP/Contents/Resources/licenses/"
+cp assets/fonts/README.md "$APP/Contents/Resources/licenses/FONTS-README.md"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

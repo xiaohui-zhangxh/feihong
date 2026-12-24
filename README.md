@@ -2,7 +2,7 @@
 
 > 项目代号 `feihong` · 开源仓库 https://github.com/xiaohui-zhangxh/feihong · MIT License
 
-飞鸿（Feihong）：一封来自星空的中国古代书信。macOS 顶部状态栏里的「收信」应用：监听一个本地 TCP 端口，收到一条 JSON 就是一封信。信封从屏幕远处飞来、落定、展平，停在你眼前；点一下拆开，展开信纸。三套皮都内置：**光讯（科技未来）**、**羊皮纸 · 火漆（欧洲中世纪）**、**尺素 · 飞鸽传书（中国古代）**。
+飞鸿（Feihong）：一封来自星空的中国古代书信。macOS 顶部状态栏里的「收信」应用：监听一个本地 TCP 端口，收到一条 JSON 就是一封信。信封从屏幕远处飞来、落定、展平，停在你眼前；点一下拆开，展开信纸。三套皮都内置：**光讯（科技未来）**、**羊皮纸 · 火漆（欧洲中世纪）**、**尺素 · 飞鸽传书（中国古代）**；每套皮都配了自己的开源字体（全部 SIL OFL 1.1，子集随程序静态编译，离线可用，见《字体与排版》）。
 
 界面用 OpenCode 开源的 Rust 原生 UI 框架 **Rune** 绘制（Metal GPU 渲染，无 WebView / Electron / Chromium），应用壳、状态栏、TCP 与队列全部是 Rust。
 
@@ -79,15 +79,15 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 
 | 文件 | 内容 |
 |---|---|
-| `dist/Feihong-0.4.0-macOS.dmg` | **带封面的安装盘**：宣纸质感封面、标题「飞鸿 FEIHONG」、从飞鸿指向 Applications 的虚线箭头与「拖动安装 / 一键复制到『应用程序』」提示；窗口内是 `飞鸿.app`、`Applications` 快捷方式（拖进去即装）、`安装飞鸿.command`、`安装说明.txt`。卷图标为飞鸿图标。由 `dmgbuild` 按 `packaging/dmg-settings.py` 生成（窗口 680×460，背景 `assets/dmg-background.png` + `@2x`）。 |
-| `dist/Feihong-0.4.0-macOS.zip` | `飞鸿.app` + `安装飞鸿.command` + `安装说明.txt`（UTF-8 文件名，保留可执行位） |
-| `dist/飞鸿-0.4.0-macOS/` | 同一份暂存目录 |
+| `dist/Feihong-0.5.0-macOS.dmg` | **带封面的安装盘**：宣纸质感封面、标题「飞鸿 FEIHONG」、从飞鸿指向 Applications 的虚线箭头与「拖动安装 / 一键复制到『应用程序』」提示；窗口内是 `飞鸿.app`、`Applications` 快捷方式（拖进去即装）、`安装飞鸿.command`、`安装说明.txt`。卷图标为飞鸿图标。由 `dmgbuild` 按 `packaging/dmg-settings.py` 生成（窗口 680×460，背景 `assets/dmg-background.png` + `@2x`）。 |
+| `dist/Feihong-0.5.0-macOS.zip` | `飞鸿.app` + `安装飞鸿.command` + `安装说明.txt`（UTF-8 文件名，保留可执行位） |
+| `dist/飞鸿-0.5.0-macOS/` | 同一份暂存目录 |
 
 实拍封面：`docs/verification/dmg-cover.png`。
 
 收件人照着 `安装说明.txt` 做即可，两种方式：
 
-1. **推荐：从 DMG 拖一下** —— 双击 `Feihong-0.4.0-macOS.dmg`，把窗口左边「飞鸿」拖到右边「Applications」，首次打开被拦截时运行 `安装飞鸿.command`（右键 → 打开）或在终端执行一行 `xattr`（见下）。
+1. **推荐：从 DMG 拖一下** —— 双击 `Feihong-0.5.0-macOS.dmg`，把窗口左边「飞鸿」拖到右边「Applications」，首次打开被拦截时运行 `安装飞鸿.command`（右键 → 打开）或在终端执行一行 `xattr`（见下）。
 2. **安装助手** —— 解压 zip（或从 DMG 拷出 `安装飞鸿.command`）后右键 `安装飞鸿.command` → 打开（弹窗再点打开）→ 它自动清除隔离属性、复制到 `/Applications/飞鸿.app`、校验并启动；也可手动：
    ```sh
    xattr -dr com.apple.quarantine /Applications/飞鸿.app
@@ -151,7 +151,7 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 使用动作：
 
 - 信封落定后**点信封** → 拆开：信封淡出，信纸升起展开（光讯：锁环解锁；羊皮纸：火漆信纸滑出；飞鸽：朱印启封、竖排信笺展开）。
-- 读完：**点信纸外的任意空白**、点**收起**按钮、或按 **Esc** → 按当前主题播放「销毁」特效后消失（见下节《看完之后：销毁特效》）。
+- 读完：**点信纸外的任意空白**、点右下角按钮（光讯「收起」/ 羊皮纸「折起」/ 尺素「合笺」）、或按 **Esc** → 按当前主题播放「销毁」特效后消失（见下节《看完之后：销毁特效》）。
 - 当前有一封信未收起时又来了新信 → 进入队列；当前信销毁/收起后下一封自动飞来。
 - 没有信时 overlay 隐藏，不占资源；信封停着等待时只有信封本身接收鼠标，屏幕其余位置点击直接穿透给下面的应用。
 
@@ -222,20 +222,32 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 
 ## 三套皮肤（协议 `theme`）
 
+每套皮肤从信封、打开后的信纸、字体到阅后销毁特效都是同一套语言；字体全部内置（OFL），不依赖系统装了哪些字体。
+
 | `theme` | 方向 | 信封 | 点开后 |
 |---|---|---|---|
-| `signal` | 科技未来 · 光讯 | 切角深色玻璃壳、青色渐变描边、HUD 挂角、右上徽章、信号锁环封缄；飞行时先是一个亮点脉冲 | 深色玻璃阅读卡，冷白正文，青色短线 + 琥珀尾点，等宽 `FROM / TO / ICON` 标签；固定端口警告信也用它 |
-| `parchment` | 复古 · 欧洲中世纪羊皮纸火漆 | 羊皮纸、鸢尾纹章邮票、邮戳、酒红火漆 + 双丝带尾巴 | 烫边信纸、首字下沉、楷体落款 + 小火漆印 |
-| `feather` | 复古 · 中国古代飞鸽传书 | 竖式 350×452 宣纸信封、朱线双框、鸽羽、右侧「致 … 台启」、左侧「… 缄」、朱砂印「信」；飞行时先是一根羽毛；长寄信人名自动缩小 | 竖排宣纸信笺：标题 / 正文 / 落款自右向左成列，朱印压落款 |
+| `signal` | 科技未来 · 光讯 | 切角深色玻璃壳、青→琥珀渐变描边、HUD 挂角、右上 `TX · 01` 徽章（JetBrains Mono）、信号锁环封缄「信」（思源宋体）；中文 思源黑体，拉丁标签 Chakra Petch；飞行时先是一个亮点脉冲 | 深色玻璃阅读卡：`INCOMING TRANSMISSION // 已解密`（Chakra Petch + 思源黑体）+ JetBrains Mono 时间戳、思源黑体 700 大标题、青色短线 + 琥珀尾点、`FROM / TO / ICON` 等宽感标签（Chakra Petch）、思源黑体正文、`—— 发信人` 与圆形「信」印、`点击空白处收起 · Esc 亦可`（JetBrains Mono + 思源黑体）与「收起」按钮；固定端口警告信也用它 |
+| `parchment` | 复古 · 欧洲中世纪羊皮纸火漆 | 羊皮纸、`SCRIPTOR · 寄信人`（Cinzel + 思源宋体）、寄信人宋体、鸢尾纹章邮票（思源宋体 + Cinzel `E · 01`）、邮戳与 EB Garamond 日期、酒红火漆「信」（思源宋体）+ 双丝带、`TO`（Cinzel）与宋体收信人、底边 `SIGILLVM · EPISTOLA` 铭文 | 双线框信纸（外朱线 + 内细线）：火漆徽记 + `EPISTOLA · 已启封`（Cinzel + 思源宋体）+ EB Garamond 斜体日期、思源宋体 700 大标题、朱红短线 + 菱形饰、思源宋体发信人/收信人行、**红框红字首字下沉**（像手抄本的花体首字母）、思源宋体正文、思源宋体落款 + 火漆印（下缀 Cinzel `SIGILLVM`）、`轻点空白处折起信笺 · Esc 亦可`（EB Garamond + 思源宋体）与「折起」胶囊按钮 |
+| `feather` | 复古 · 中国古代飞鸽传书 | 竖式 350×452 宣纸信封、朱线双框、顶部思源宋体 700 `尺 素 · 飞 鸽 传 书`、左上朱框**题签「尺素」**（马善政毛笔楷书）、右侧「致 … 台启」（飞鸿楷）、左侧「… 缄」、朱砂印「信」（思源宋体）、底部 EB Garamond 日期与朱点；飞行时先是一张写着毛笔「信」的素笺；长寄信人名自动缩小 | 竖排宣纸信笺：页眉毛笔「尺素」+ `· 已启封` 与 EB Garamond 日期；正文区左右成列、**朱丝栏**细线分列：右起为马善政毛笔标题列（每列 8 字）、飞鸿楷（霞鹜文楷子集）正文列、飞鸿楷「…谨启」落款与毛笔「信」朱印；页脚 `轻点空白处合笺 · Esc 亦可` 与「合笺」按钮 |
 
-视觉来源与设计理由见 `docs/style-tile.html`（rev.02 双方向风格板）与 `docs/design-rationale.md`。代码里三套皮肤与动效在 `src/ui.rs`；看了之后的销毁特效见上一节《看完之后：销毁特效》。
+### 字体与排版
 
----
+| 主题 | 拉丁 / 数字 | 中文 | 气质 |
+|---|---|---|---|
+| 光讯 `signal` | **Chakra Petch**（500/600/700，HUD 方形切角）· **JetBrains Mono**（400/500，时间戳与数据） | **Noto Sans SC**（400/700，思源黑体） | 仪器面板 / 遥测数据 |
+| 羊皮纸 `parchment` | **Cinzel**（600/700，罗马碑铭大写）· **EB Garamond**（400/500/600 + Italic，古籍正文与斜体邮戳） | **Noto Serif SC**（400/700，思源宋体） | 中世纪手抄本 / 印本古书 |
+| 尺素 `feather` | **EB Garamond**（日期数字） | **Ma Shan Zheng**（马善政毛笔楷书，标题 / 题签 / 印章）· **Feihong Kai**（飞鸿楷，正文 / 落款；霞鹜文楷 v1.530 子集改名）· **Noto Serif SC**（700，印刷体小标题与印章） | 毛笔题签 / 楷书尺牍 |
+
+- **为什么内置而不是用系统字体**：苹方 / 宋体 / 楷体因系统版本而异，且不随开源软件分发；换台 Mac 或别人电脑上看起来就是另一个产品。内置 OFL 子集后，三套主题在任何机器上、离线下都一致。
+- **怎么打包**：`assets/fonts/` 放子集 TTF（GB2312 6763 字 + ASCII + 常用标点 + 本仓库源码/文档里出现的全部字符），`src/main.rs` 的 `FONTS` 用 `include_bytes!` 编进二进制，经 `AppSpec::fonts` 注册；不额外附带字体文件，也不联网下载。包体因此增加约 25 MB（子集化前原始字体合计约 90 MB）。
+- **怎么混排**：`Family::Named("Chakra Petch, Noto Sans SC")` 这类 CSS 风格列表——一段文字里拉丁/数字落到第一个家族，中文自动落到第二个家族；`✦`、`⚜` 等装饰符号由系统字体兜底。
+- **许可**：全部 SIL OFL 1.1；`assets/fonts/licenses/` 保留每个字体的版权与 OFL 原文，构建时复制进 `飞鸿.app/Contents/Resources/licenses/`。`Feihong Kai` 因修改（子集化）按 OFL 保留名条款改用独立家族名，版权仍归 LXGW；完整来源 / 版本 / 用途见 `assets/fonts/README.md`。
 
 ## 验证
 
 - `cargo test`：24 个单元测试覆盖队列 / 免打扰不接收 / 收信轮转 / 关闭与销毁（逐主题时长、每帧 `request_poll` 重新挂起）/ TCP 协议解析与拒绝 / MCP initialize、通知 202、tools/list、tools/call（成功、参数错误、paused、dnd）、get_status（含亮灯与客户端列表）、/setup 内容与 HTML、菜单项（含接入数量与亮灯）、接入统计去重、图标亮灭差异（全部通过）。
 - 真实桌面运行验证：状态栏图标与菜单、TCP 监听 / 应答、三套皮肤从远处飞入到落定（`docs/verification/flight-*.png` 为实拍连续帧）。
+- 字体与排版：全部快照由内置字体渲染（`docs/verification/rest-*.png`、`open-*.png` 已用 0.5.0 重拍）；三套主题分别确认 Chakra Petch / JetBrains Mono / Noto Sans SC、Cinzel / EB Garamond / Noto Serif SC、Ma Shan Zheng / Feihong Kai / EB Garamond 生效，`✦`、`⚜` 回退正常；`cargo build --release` 无警告。
 - 无头渲染快照（`docs/verification/rest-*.png`、`open-*.png`）：
   ```sh
   ./target/debug/feihong --window feihong --scene rest-signal --size 1728x1117 --snap out.png
@@ -253,13 +265,14 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 
 - 仓库：<https://github.com/xiaohui-zhangxh/feihong>（项目代号 `feihong`，crate 名 `feihong`）
 - 协议：MIT（见 `LICENSE`）
-- 第三方：界面框架 [Rune](https://github.com/anomalyco/rune)（MIT，pre-release，Cargo.lock 固定在 `dev` 的 `fe9b5cfd5409a32d66958d3ecad4645197ae2c75`）；字体使用 macOS 系统的宋体/楷体/苹方/SF Mono，不随包分发字体文件。
+- 第三方：界面框架 [Rune](https://github.com/anomalyco/rune)（MIT，pre-release，Cargo.lock 固定在 `dev` 的 `fe9b5cfd5409a32d66958d3ecad4645197ae2c75`）；内置开源字体 8 个家族（Noto Sans SC、Noto Serif SC、Chakra Petch、JetBrains Mono、Cinzel、EB Garamond、Ma Shan Zheng、Feihong Kai），全部 SIL OFL 1.1，许可见 `assets/fonts/licenses/`，来源见 `assets/fonts/README.md`。
 
 ## 已知边界
 
 - 只做 macOS（菜单栏 / `LSUIElement` / Rune 原生 Metal）。显示在鼠标所在显示器（`DisplayTarget::UnderPointer`）；全屏 overlay 是 transparent + `OverlayInput::Regions`。
 - Rune 为 pre-release，Cargo 锁定在 `dev` 的 commit `fe9b5cfd5409a32d66958d3ecad4645197ae2c75`。
-- 飞鸽主题正文是逐字竖排，适合短笺；很长正文会横向占用更多列。
+- 飞鸽主题正文是逐字竖排，适合短笺；很长正文会横向占用更多列（超过 9 列左右会超出卡片宽度）。
+- 内置字体是 GB2312 + ASCII + 常用标点的子集；极小概率的生僻字 / 方言字会回退到系统字体（字形风格可能不同）。
 - 信封动画是真实帧驱动（`poll`）：约 1.7 秒飞入 → 落定 → 停驻时不重绘；拆信 0.8 秒；销毁特效：光讯 1.25 秒、羊皮纸 1.35 秒、尺素 1.5 秒（动画期间每帧调用 `tx.request_poll()` 重新挂起帧循环，否则 Rune 会在约 1.57 秒时停帧、导致落定状态与命中区发布不出来）。
 - MCP 只实现 Streamable HTTP 无状态模式（`POST /mcp` 返回 `application/json`）；不支持旧的 HTTP+SSE 传输（`GET /mcp` 返回 405），无鉴权（只监听本机回环）。`Mcp-Session-Id` 仅用于接入统计与归类，不作为访问控制。
 - 接入数量 / 亮灯按「最近 60 秒有 MCP 请求」计算，不是 TCP 长连接计数；只调 `/health` 不会亮灯。客户端记录保存在内存里，重启应用后清零。
@@ -270,7 +283,7 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 ## 目录
 
 ```
-Cargo.toml / Cargo.lock        Rust + Rune（pin git rev），版本 0.4.0
+Cargo.toml / Cargo.lock        Rust + Rune（pin git rev），版本 0.5.0
 src/main.rs                    进程启动、端口计划（自动/固定/配置文件/参数）、overlay、状态栏、菜单动作、警告信、亮灯定时器
 src/model.rs                   Letter / Theme / Flags / PortPolicy / McpPresence（接入统计与亮灯）/ 时间与示例信
 src/server.rs                  TCP 监听（自动加一 / 固定）、NDJSON 解析与回执、暂停/恢复、信件字段校验（TCP/MCP 共用）
@@ -279,6 +292,7 @@ src/tray.rs                    信封模板图标（含亮灯圆点）、动态�
 src/ui.rs                      Rune 视图：三套信封 / 信纸、飞入 / 拆信 / 三套销毁特效（压平远航、散作尘埃、化墨朱印）、命中区、场景
 assets/icon.svg / .png / .icns 飞鸿图标（外太空星夜 + 中国古代竖式信笺，无羽毛/星球）
 assets/dmg-background.html/.png/@2x.png  DMG 封面底图（宣纸质感 + 拖动箭头）
+assets/fonts/                  8 个 OFL 开源字体的子集 TTF + licenses/ + 来源说明 README.md
 scripts/send.py                发一封测试信
 scripts/demo.sh / build-app.sh 三封演示 / 打包 .app + 安装包（zip/dmg）
 packaging/                     安装说明.txt、安装飞鸿.command、dmg-settings.py（DMG 窗口布局）
