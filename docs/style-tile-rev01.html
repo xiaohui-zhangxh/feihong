@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>信封 Envelope · 视觉风格板</title>
+<style>
+  :root{
+    --ink:#1C2430;
+    --ink-soft:#4C5665;
+    --paper:#F4EBDC;
+    --paper-hi:#FBF7EF;
+    --oxblood:#8C1D22;
+    --oxblood-deep:#5E1216;
+    --brass:#B08A4A;
+    --night:#10151F;
+    --slate:#14171D;
+    --slate-2:#1B2029;
+    --mist:#9199A6;
+    --line:rgba(255,255,255,.10);
+    --serif:"Songti SC","STSong","Iowan Old Style",serif;
+    --sans:"PingFang SC",-apple-system,"Helvetica Neue",sans-serif;
+    --hand:"Kaiti SC","STKaiti",var(--serif);
+    --mono:"SF Mono","Menlo",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 700px at 78% -8%, rgba(140,29,34,.16), transparent 60%),
+      radial-gradient(900px 600px at 0% 30%, rgba(176,138,74,.08), transparent 55%),
+      var(--slate);
+    color:#E9E3D6;
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  }
+  .page{max-width:1220px;margin:0 auto;padding:44px 44px 96px;position:relative}
+
+  /* Masthead */
+  .masthead{border-top:1px solid rgba(233,227,214,.35);border-bottom:1px solid var(--line);padding:14px 0 0}
+  .mast-strip{display:flex;justify-content:space-between;align-items:baseline;font:500 11px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--mist)}
+  .mast-strip b{color:#E9E3D6;font-weight:600}
+  .mast-title{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin:54px 0 34px}
+  .mast-title h1{font:700 clamp(44px,6.4vw,82px)/1.04 var(--serif);letter-spacing:.02em;margin:0;color:#F3EDE0}
+  .mast-title h1 em{font-style:normal;color:var(--brass)}
+  .mast-note{max-width:300px;padding-bottom:10px;color:#B8B2A4;font-size:13.5px;line-height:1.9}
+  .mast-note strong{color:#F3EDE0;font-weight:500}
+  .mast-note .stamp-mini{display:inline-block;margin-bottom:10px;font:500 10px/1 var(--mono);letter-spacing:.16em;color:var(--brass);border:1px solid rgba(176,138,74,.5);padding:6px 8px;border-radius:2px}
+
+  /* Section frame */
+  section{margin-top:84px}
+  .sec-head{display:grid;grid-template-columns:72px 1fr auto;align-items:baseline;gap:18px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:34px}
+  .sec-no{font:500 12px/1 var(--mono);letter-spacing:.1em;color:var(--brass)}
+  .sec-head h2{font:700 25px/1.2 var(--serif);letter-spacing:.03em;margin:0;color:#F0E9DA}
+  .sec-head span{font:500 11px/1 var(--mono);letter-spacing:.14em;color:var(--mist);text-transform:uppercase}
+
+  /* 01 desktop scene */
+  .scene{
+    position:relative;border-radius:10px;overflow:hidden;height:590px;
+    background:
+      radial-gradient(760px 420px at 50% 54%, rgba(255,244,222,.10), transparent 62%),
+      radial-gradient(600px 320px at 12% 8%, rgba(84,104,140,.38), transparent 60%),
+      radial-gradient(680px 480px at 92% 96%, rgba(120,44,44,.22), transparent 60%),
+      linear-gradient(150deg,#202733 0%,#141922 52%,#0d1118 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08), 0 30px 70px -30px rgba(0,0,0,.8);
+  }
+  .scene::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  }
+  .menubar{
+    position:relative;z-index:3;height:30px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;background:rgba(12,14,19,.55);backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(255,255,255,.07);
+    font:500 12px/1 var(--sans);color:rgba(245,240,230,.86)
+  }
+  .menubar .left{display:flex;gap:16px;align-items:center}
+  .menubar .apple{font-size:13px}
+  .menubar .appname{font-weight:600}
+  .menubar .right{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+  .tray-flag{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:5px;background:rgba(255,255,255,.13)}
+  .tray-flag svg{display:block}
+  .scene .center-rule{position:absolute;z-index:1;left:50%;top:50%;width:1px;height:440px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.10),transparent);transform:translate(-50%,-50%)}
+  .scene .center-dot{position:absolute;z-index:1;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:rgba(233,210,170,.5);transform:translate(-50%,-50%);box-shadow:0 0 0 14px rgba(233,210,170,.06)}
+  .scene .env-float{position:absolute;z-index:2;left:50%;top:51%;transform:translate(-50%,-50%)}
+  .scene .halo{position:absolute;z-index:1;left:50%;top:52%;width:640px;height:430px;transform:translate(-50%,-50%);background:radial-gradient(closest-side, rgba(255,226,170,.16), transparent 72%);filter:blur(6px)}
+  .scene-cap{position:absolute;z-index:3;left:22px;bottom:20px;font:500 11px/1.7 var(--mono);letter-spacing:.08em;color:rgba(233,227,214,.55)}
+  .scene-cap b{display:block;color:#EDE6D6;font:500 13px/1.5 var(--sans);letter-spacing:.02em}
+  .scene-anno{position:absolute;z-index:3;right:24px;top:64px;max-width:216px;text-align:right;font-size:12.5px;line-height:1.9;color:rgba(233,227,214,.72)}
+  .scene-anno b{color:var(--brass);font-weight:500}
+  .scene .corner{position:absolute;z-index:3;width:18px;height:18px;border-color:rgba(255,255,255,.25);border-style:solid;border-width:0}
+  .scene .c1{left:14px;top:44px;border-left-width:1px;border-top-width:1px}
+  .scene .c2{right:14px;bottom:14px;border-right-width:1px;border-bottom-width:1px}
+
+  /* Envelope component (460 x 300) */
+  .env-float{width:460px;height:300px}
+  .envelope{
+    --e-paper-1:#F8F1E3; --e-paper-2:#F1E5D0; --e-paper-3:#E4D4B9;
+    --e-flap-1:rgba(255,255,255,.55); --e-flap-2:rgba(120,86,40,.16);
+    --e-edge:rgba(88,58,22,.30); --e-ink:#2B2A28; --e-ink-soft:rgba(43,42,40,.55);
+    --e-seal:#9B2226; --e-seal-hi:#D05A52; --e-seal-deep:#5A0F13; --e-seal-ink:#F3D9C4;
+    --e-stamp:#FBF6EA; --e-stamp-ink:#8C1D22;
+    position:relative;width:460px;height:300px;border-radius:7px;
+    filter:drop-shadow(0 34px 28px rgba(0,0,0,.52)) drop-shadow(0 10px 8px rgba(0,0,0,.32));
+    font-family:var(--sans);color:var(--e-ink);
+  }
+  .envelope.theme-midnight{
+    --e-paper-1:#232F45; --e-paper-2:#1A2438; --e-paper-3:#111827;
+    --e-flap-1:rgba(255,255,255,.10); --e-flap-2:rgba(0,0,0,.35);
+    --e-edge:rgba(0,0,0,.55); --e-ink:#E9E1CF; --e-ink-soft:rgba(233,225,207,.55);
+    --e-seal:#B08A4A; --e-seal-hi:#E7C57F; --e-seal-deep:#6B4D1A; --e-seal-ink:#2A1C08;
+    --e-stamp:#EFE5D0; --e-stamp-ink:#1B2740;
+  }
+  .envelope.theme-kraft{
+    --e-paper-1:#D3B48B; --e-paper-2:#C49F72; --e-paper-3:#AE8859;
+    --e-flap-1:rgba(255,255,255,.28); --e-flap-2:rgba(70,40,10,.28);
+    --e-edge:rgba(60,36,12,.48); --e-ink:#2A1F16; --e-ink-soft:rgba(42,31,22,.58);
+    --e-seal:#2B2119; --e-seal-hi:#6B5A48; --e-seal-deep:#120D08; --e-seal-ink:#D8BE95;
+    --e-stamp:#F5ECDB; --e-stamp-ink:#4A2E14;
+  }
+  .env-body{position:absolute;inset:0;border-radius:7px;overflow:hidden;
+    background:linear-gradient(152deg,var(--e-paper-1) 0%,var(--e-paper-2) 58%,var(--e-paper-3) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.20), inset 0 0 0 1px rgba(60,40,15,.14);
+  }
+  .env-body::before{content:"";position:absolute;inset:0;opacity:.42;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.33'/%3E%3C/svg%3E");
+  }
+  .env-body::after{content:"";position:absolute;inset:11px;border-radius:3px;border:1px solid var(--e-edge);opacity:.28;pointer-events:none}
+  .env-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .env-sender{position:absolute;left:31px;top:24px;color:var(--e-ink);line-height:1.05}
+  .env-sender small{display:block;font:500 8.5px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;opacity:.5;margin-bottom:5px}
+  .env-sender span{font:400 26px/1 var(--hand);letter-spacing:.04em}
+  .env-to{position:absolute;left:32px;bottom:26px;color:var(--e-ink);font:400 21px/1 var(--hand);letter-spacing:.05em;opacity:.9}
+  .env-to small{font:500 8.5px/1 var(--mono);letter-spacing:.2em;opacity:.5;margin-right:8px;vertical-align:2px}
+  .env-stamp{position:absolute;right:26px;top:22px;width:68px;height:82px;background:var(--e-stamp);border-radius:2px;padding:5px;
+    box-shadow:0 2px 5px rgba(0,0,0,.28), 0 0 0 1px rgba(0,0,0,.08);transform:rotate(2.2deg);color:var(--e-stamp-ink)}
+  .env-stamp .in{height:100%;border:1.4px solid currentColor;border-radius:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .env-stamp .ico{font-size:24px;line-height:1;filter:saturate(.85)}
+  .env-stamp .val{font:600 7.5px/1 var(--mono);letter-spacing:.1em;opacity:.85;white-space:nowrap}
+  .env-postmark{position:absolute;right:88px;top:34px;width:86px;height:86px;opacity:.5;color:var(--e-ink);transform:rotate(-11deg)}
+  .env-seal{position:absolute;left:50%;top:58%;width:86px;height:86px;transform:translate(-50%,-50%);
+    border-radius:47% 53% 50% 50% / 52% 48% 52% 48%;
+    background:radial-gradient(circle at 34% 28%, var(--e-seal-hi) 0%, var(--e-seal) 42%, var(--e-seal-deep) 100%);
+    box-shadow:0 8px 12px rgba(0,0,0,.38), 0 2px 3px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.28), inset 0 -4px 6px rgba(0,0,0,.38);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .env-seal::before{content:"";position:absolute;inset:8px;border-radius:50%;border:1.5px solid var(--e-seal-ink);opacity:.42;box-shadow:inset 0 1px 1px rgba(0,0,0,.35)}
+  .env-seal::after{content:"";position:absolute;left:18%;top:12%;width:32%;height:16%;border-radius:50%;background:rgba(255,255,255,.35);filter:blur(4px);transform:rotate(-28deg)}
+  .env-seal span{position:relative;z-index:1;font:700 31px/1 var(--serif);color:var(--e-seal-ink);opacity:.92;text-shadow:0 1px 0 rgba(255,255,255,.20), 0 -1px 1px rgba(0,0,0,.55)}
+  .env-to-top{position:absolute;right:28px;bottom:24px;color:var(--e-ink-soft);font:500 9px/1 var(--mono);letter-spacing:.16em}
+
+  /* Letter component */
+  .letter{
+    position:relative;width:520px;background:linear-gradient(170deg,#FCF8EF 0%,#F7F0E1 62%,#F1E7D4 100%);
+    color:var(--ink);border-radius:3px;padding:40px 46px 32px;
+    box-shadow:0 44px 80px -28px rgba(0,0,0,.85), 0 12px 26px rgba(0,0,0,.4), inset 0 0 0 1px rgba(70,45,20,.10), inset 0 1px 0 rgba(255,255,255,.7);
+    overflow:hidden;
+  }
+  .letter::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.38;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
+  }
+  .letter::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 60%,rgba(255,255,255,.35) 72%,transparent 84%);pointer-events:none}
+  .letter > *{position:relative;z-index:1}
+  .l-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+  .l-mark{display:flex;align-items:center;gap:10px;font:600 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--oxblood)}
+  .l-mark .ico{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#C24E45,#8C1D22 55%,#5E1216);color:#F3D9C4;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 4px rgba(0,0,0,.25), inset 0 1px 1px rgba(255,255,255,.3)}
+  .l-time{font:500 10px/1 var(--mono);letter-spacing:.12em;color:#7A6E5C}
+  .l-title{font:700 30px/1.32 var(--serif);letter-spacing:.02em;margin:0 0 14px;color:#1A222E}
+  .l-rule{width:38px;height:2px;background:var(--oxblood);margin:0 0 14px}
+  .l-meta{font-size:12.5px;color:#6E6557;margin-bottom:22px;display:flex;gap:10px;align-items:center}
+  .l-meta b{color:#2B3441;font-weight:500}
+  .l-meta i{display:inline-block;width:3px;height:3px;border-radius:50%;background:#B4A996}
+  .l-body{font-size:15px;line-height:1.95;color:#2B323D;letter-spacing:.01em}
+  .l-body p{margin:0 0 12px}
+  .l-sign{margin-top:22px;display:flex;justify-content:space-between;align-items:flex-end}
+  .l-sign .name{font:400 24px/1 var(--hand);color:#2A2F37;transform:rotate(-3deg)}
+  .l-sign .seal-s{width:40px;height:40px;border-radius:47% 53% 50% 50% / 52% 48% 52% 48%;background:radial-gradient(circle at 34% 28%,#C94A45,#8C1D22 48%,#5E1216);opacity:.88;display:flex;align-items:center;justify-content:center;color:#F0D6C0;font:700 15px/1 var(--serif);box-shadow:0 3px 6px rgba(0,0,0,.25), inset 0 1px 1px rgba(255,255,255,.25)}
+  .l-foot{margin-top:26px;padding-top:14px;border-top:1px solid rgba(60,45,25,.14);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#857A68}
+  .l-btn{appearance:none;border:1px solid rgba(28,36,48,.55);background:transparent;color:#1C2430;border-radius:999px;padding:7px 16px;font:500 12px/1 var(--sans);letter-spacing:.06em}
+  .l-wm{position:absolute;right:-26px;bottom:-30px;width:190px;height:190px;border-radius:50%;border:22px solid rgba(140,29,34,.055);z-index:0;pointer-events:none}
+
+  /* 01 layout */
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:stretch}
+  .hero-side{border:1px solid var(--line);border-radius:10px;padding:26px 26px 22px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+  .hero-side h3{font:700 19px/1.4 var(--serif);letter-spacing:.04em;margin:0 0 8px;color:#F0E9DA}
+  .hero-side p{margin:0;font-size:13px;line-height:1.95;color:#B7B1A4}
+  .kv{display:grid;grid-template-columns:92px 1fr;gap:10px 14px;font-size:12.5px;line-height:1.75}
+  .kv dt{color:var(--brass);font:500 10px/1.9 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+  .kv dd{margin:0;color:#CFC8B9}
+  .hero-side .letter-mini-wrap{position:relative;height:254px;overflow:hidden;border-radius:6px;border:1px solid var(--line);background:radial-gradient(400px 220px at 50% 40%,rgba(60,72,94,.6),#10141c)}
+  .hero-side .letter-mini{position:absolute;left:50%;top:28px;width:520px;transform:translateX(-50%) scale(.56);transform-origin:top center;box-shadow:none}
+  .hero-side .letter-mini .letter{box-shadow:0 20px 40px rgba(0,0,0,.6)}
+  .hero-side .mini-cap{position:absolute;left:12px;bottom:10px;font:500 10px/1 var(--mono);letter-spacing:.1em;color:rgba(233,227,214,.6)}
+
+  /* Storyboard */
+  .board-head{display:flex;justify-content:space-between;align-items:baseline;margin:36px 2px 16px}
+  .board-head h3{font:700 18px/1.4 var(--serif);letter-spacing:.05em;margin:0;color:#EDE6D7}
+  .board-head span{font:500 10px/1 var(--mono);letter-spacing:.14em;color:var(--mist)}
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .frame{position:relative;height:270px;border-radius:8px;border:1px solid var(--line);overflow:hidden;
+    background:radial-gradient(340px 210px at 50% 48%,rgba(86,104,136,.22),rgba(14,18,25,.6) 70%),
+      linear-gradient(160deg,#1a202b,#0f131a);display:flex;align-items:center;justify-content:center}
+  .frame .tick{position:absolute;left:14px;top:12px;font:500 10px/1 var(--mono);letter-spacing:.14em;color:var(--brass)}
+  .frame .fno{position:absolute;right:14px;top:11px;font:500 10px/1 var(--mono);color:rgba(255,255,255,.28)}
+  .frame .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 13px;background:linear-gradient(180deg,transparent,rgba(8,10,14,.86) 60%);font-size:12px;line-height:1.6;color:#CBC4B4;text-align:center}
+  .frame .cap b{display:block;color:#F0E9DA;font-weight:500;font-size:13px;margin-bottom:2px}
+  .frame .dim{transform-origin:center center}
+  .f1 .dim{transform:scale(.115) rotate3d(1,.2,0,48deg);opacity:.55;filter:blur(1.2px)}
+  .f1 .spark{position:absolute;left:50%;top:50%;width:170px;height:110px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,224,170,.28),transparent 70%);filter:blur(4px)}
+  .f1 .trail{position:absolute;left:50%;top:56%;width:2px;height:78px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,220,160,.65),transparent);filter:blur(1px)}
+  .f2 .dim{transform:scale(.40) perspective(700px) rotateX(34deg) rotateZ(-4deg);filter:drop-shadow(0 30px 26px rgba(0,0,0,.5))}
+  .f2 .floor{position:absolute;left:50%;bottom:46px;width:250px;height:40px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);filter:blur(8px)}
+  .f3 .dim{transform:scale(.58)}
+  .f3 .floor{position:absolute;left:50%;bottom:58px;width:270px;height:44px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);filter:blur(10px)}
+  .f4{background:radial-gradient(340px 210px at 50% 46%,rgba(255,233,190,.18),rgba(14,18,25,.6) 72%),linear-gradient(160deg,#1b202b,#0f131a)}
+  .f4 .dim{width:236px;transform:translateY(22px)}
+  .f4 .click{position:absolute;right:16px;bottom:64px;width:32px;height:32px;border-radius:50%;border:1px dashed rgba(255,235,200,.55);display:flex;align-items:center;justify-content:center;font:500 10px/1 var(--mono);color:#F2E7D0;background:rgba(0,0,0,.42);z-index:3}
+  .f4 .click::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(255,235,200,.16)}
+  .f4 .letter{width:236px;padding:17px 19px 15px;transform:rotate(-1.2deg)}
+  .f4 .letter .l-title{font-size:16px;line-height:1.35;margin-bottom:7px;letter-spacing:.01em}
+  .f4 .letter .l-body{font-size:9.5px;line-height:1.75}
+  .f4 .letter .l-meta{font-size:9px;margin-bottom:8px;gap:6px}
+  .f4 .letter .l-mark .ico{width:18px;height:18px;font-size:9px}
+  .f4 .letter .l-mark{font-size:7px;gap:6px;letter-spacing:.1em}
+  .f4 .letter .l-top{margin-bottom:8px}
+  .f4 .letter .l-rule{margin-bottom:7px;width:20px;height:1.5px}
+  .f4 .letter .l-sign{margin-top:8px}
+  .f4 .letter .l-sign .name{font-size:14px}
+  .f4 .letter .l-sign .seal-s{width:22px;height:22px;font-size:9px}
+  .f4 .letter .l-foot{display:none}
+  .f4 .letter .l-time{font-size:7px}
+
+  /* 02 colors */
+  .cols{display:grid;grid-template-columns:1.05fr .95fr;gap:22px}
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .sw{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:rgba(255,255,255,.025)}
+  .sw .chip{height:86px;position:relative}
+  .sw .chip::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);border-radius:6px 6px 0 0}
+  .sw .meta{padding:10px 11px 12px}
+  .sw .meta b{display:block;font:500 12px/1.4 var(--sans);color:#ECE5D6}
+  .sw .meta code{display:block;font:500 10px/1.6 var(--mono);color:var(--mist);letter-spacing:.04em}
+  .sw .meta em{display:block;font-style:normal;font-size:10.5px;line-height:1.6;color:#9C9587;margin-top:3px}
+  .col-notes{border:1px solid var(--line);border-radius:7px;padding:22px 24px;background:rgba(255,255,255,.02)}
+  .col-notes h4{margin:0 0 8px;font:600 13px/1.5 var(--sans);color:#EDE6D8;letter-spacing:.02em}
+  .col-notes h4 + p{margin:0 0 18px}
+  .col-notes p{font-size:12.5px;line-height:1.9;color:#B5AFA1}
+  .col-notes p b{color:#E8E0D0;font-weight:500}
+  .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+  .theme-card{border:1px solid var(--line);border-radius:8px;background:linear-gradient(170deg,#1c212b,#11151c);padding:22px 18px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;overflow:hidden}
+  .theme-card .mini{height:180px;display:flex;align-items:center;justify-content:center}
+  .theme-card .dim{transform:scale(.60);transform-origin:center}
+  .theme-card .tname{font:500 12px/1.4 var(--sans);color:#EDE6D8;letter-spacing:.04em}
+  .theme-card .tname code{font:500 10px/1 var(--mono);color:var(--brass);margin-left:6px;letter-spacing:.06em}
+  .theme-card .tdesc{font-size:11px;line-height:1.65;color:#9D9688;text-align:center;min-height:34px}
+
+  /* 03 opened view */
+  .open-grid{display:grid;grid-template-columns:auto 1fr;gap:46px;align-items:center}
+  .open-scene{position:relative;padding:54px 42px;border-radius:10px;background:
+      radial-gradient(520px 360px at 50% 46%,rgba(255,233,196,.13),transparent 64%),
+      linear-gradient(155deg,#283040 0%,#161b25 55%,#0e1219 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);overflow:hidden}
+  .open-scene::before{content:"";position:absolute;inset:0;opacity:.25;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+  .open-scene .behind{position:absolute;left:50%;bottom:-128px;width:460px;height:300px;transform:translateX(-50%);opacity:.55;filter:blur(.4px)}
+  .open-scene .letter{position:relative;z-index:2}
+  .open-notes h3{font:700 22px/1.4 var(--serif);letter-spacing:.04em;margin:0 0 12px;color:#F0E9DA}
+  .open-notes > p{font-size:13px;line-height:1.95;color:#B6B0A2;margin:0 0 22px;max-width:440px}
+  .anno-list{list-style:none;margin:0;padding:0;display:grid;gap:0;border-top:1px solid var(--line)}
+  .anno-list li{display:grid;grid-template-columns:76px 1fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.75;color:#C4BDAD}
+  .anno-list li b{font:500 10px/1.9 var(--mono);letter-spacing:.12em;color:var(--brass);text-transform:uppercase}
+
+  /* 04 typography */
+  .type-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px}
+  .specimen{border:1px solid var(--line);border-radius:8px;padding:30px 32px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.012))}
+  .spec-row{display:grid;grid-template-columns:118px 1fr;gap:20px;align-items:baseline;padding:15px 0;border-bottom:1px dashed rgba(255,255,255,.09)}
+  .spec-row:last-child{border-bottom:0}
+  .spec-row .tag{font:500 9.5px/1.7 var(--mono);letter-spacing:.1em;color:var(--mist);text-transform:uppercase}
+  .sp-title{font:700 38px/1.15 var(--serif);color:#F4EDDF;letter-spacing:.02em}
+  .sp-h2{font:700 22px/1.3 var(--serif);color:#EDE6D8;letter-spacing:.03em}
+  .sp-hand{font:400 27px/1.2 var(--hand);color:#E8DDC8}
+  .sp-body{font:400 15px/1.95 var(--sans);color:#C1BAAA}
+  .sp-meta{font:500 11px/1.7 var(--mono);letter-spacing:.14em;color:var(--brass);text-transform:uppercase}
+  .type-rules{border:1px solid var(--line);border-radius:8px;padding:26px 26px;background:rgba(255,255,255,.02);font-size:12.5px;line-height:1.95;color:#B7B1A3}
+  .type-rules h4{margin:0 0 10px;font:600 13px/1.5 var(--sans);color:#EDE6D8}
+  .type-rules ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:8px}
+  .type-rules li{padding-left:16px;position:relative}
+  .type-rules li::before{content:"";position:absolute;left:0;top:.78em;width:6px;height:1px;background:var(--brass)}
+  .type-rules code{font:500 11px/1 var(--mono);color:#E5D2AC;background:rgba(176,138,74,.14);padding:2px 5px;border-radius:3px}
+
+  /* 05 tray + protocol */
+  .proto{display:grid;grid-template-columns:.9fr 1.1fr;gap:22px;align-items:start}
+  .tray-demo{border:1px solid var(--line);border-radius:8px;background:linear-gradient(180deg,#1c212b,#11151c);padding:26px 26px 22px}
+  .tray-strip{display:flex;justify-content:flex-end;align-items:center;gap:13px;height:34px;padding:0 10px;margin:-4px -4px 0;border-radius:6px;background:rgba(8,10,14,.66);font:500 11.5px/1 var(--sans);color:rgba(245,240,230,.85);font-variant-numeric:tabular-nums}
+  .tray-strip .on{display:flex;align-items:center;gap:5px;padding:3px 4px}
+  .tray-strip svg{fill:none}
+  .tray-menu{margin:0 0 0 auto;width:268px;margin-top:6px;background:rgba(38,42,50,.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px;box-shadow:0 24px 46px -16px rgba(0,0,0,.8);font-size:12.5px;color:#ECE7DC}
+  .tray-menu .mi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:5px;line-height:1.2}
+  .tray-menu .mi .chk{width:12px;font-size:11px;color:var(--brass)}
+  .tray-menu .mi span:first-child{flex:1}
+  .tray-menu .mi small{font:500 10px/1 var(--mono);color:#8F98A6;letter-spacing:.03em}
+  .tray-menu .sep{height:1px;background:rgba(255,255,255,.10);margin:5px 6px}
+  .tray-menu .mi.muted{color:#99A1AE}
+  .tray-menu .mi .dot{width:6px;height:6px;border-radius:50%;background:#68C088;margin-right:4px;display:inline-block}
+  .tray-caption{margin-top:16px;font-size:11.5px;line-height:1.8;color:#9C9587}
+  .code-card{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0d1117}
+  .code-card .bar{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);font:500 10px/1 var(--mono);letter-spacing:.12em;color:#8F98A6;text-transform:uppercase;background:rgba(255,255,255,.025)}
+  .code-card .bar b{color:#E3D3B0;font-weight:500}
+  .code-card pre{margin:0;padding:18px 20px 20px;overflow-x:auto;font:400 12px/1.8 var(--mono);color:#D4D0C6}
+  .code-card .k{color:#DDA36A}.code-card .s{color:#A9C89A}.code-card .n{color:#E8C77A}.code-card .p{color:#8C96A6}.code-card .b{color:#9EC0E8}
+  .proto-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+  .pnote{border:1px solid var(--line);border-radius:7px;padding:15px 16px;background:rgba(255,255,255,.02)}
+  .pnote b{display:block;font:500 12px/1.5 var(--sans);color:#EDE6D8;margin-bottom:4px}
+  .pnote span{font-size:11px;line-height:1.75;color:#9C9688}
+  .pnote code{font:500 10.5px/1 var(--mono);color:#E5D2AC}
+
+  /* icons row */
+  .icons-row{display:flex;align-items:center;gap:18px;margin-top:18px;padding:16px 20px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02);flex-wrap:wrap}
+  .icons-row .lead{font:500 10px/1.5 var(--mono);letter-spacing:.12em;color:var(--mist);text-transform:uppercase;margin-right:6px}
+  .ichip{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#CDC6B6}
+  .ichip i{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#C24E45,#8C1D22 55%,#5E1216);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px;box-shadow:inset 0 1px 1px rgba(255,255,255,.28),0 2px 4px rgba(0,0,0,.35)}
+
+  footer{margin-top:84px;border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;gap:24px;font:500 10.5px/1.8 var(--mono);letter-spacing:.08em;color:#7E8794}
+  footer b{color:#D9D1C0;font-weight:500}
+</style>
+</head>
+<body>
+
+<!-- Shared SVG defs (gradients used inside envelopes / postmark) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="flapGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgba(255,255,255,.52)"/>
+      <stop offset=".55" stop-color="rgba(255,255,255,.08)"/>
+      <stop offset="1" stop-color="rgba(90,58,22,.22)"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="page">
+
+  <header class="masthead">
+    <div class="mast-strip">
+      <span><b>ENVELOPE</b> &nbsp;/&nbsp; 信封 &nbsp;·&nbsp; 视觉风格板</span>
+      <span>macOS 状态栏 · TCP 收听 &nbsp;·&nbsp; 2026.12.25</span>
+    </div>
+    <div class="mast-title">
+      <h1>一封从远处<br>飞来的<em>信</em>。</h1>
+      <div class="mast-note">
+        <span class="stamp-mini">STYLE TILE · REV.01</span><br>
+        <strong>不是弹窗，是一封信。</strong>它从屏幕深处飞来，落定、展平、停在你眼前；火漆封着，点一下才拆开。
+      </div>
+    </div>
+  </header>
+
+  <!-- 01 首屏 -->
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>首屏 · 停在你屏幕正中的那封信</h2><span>First Screen</span></div>
+    <div class="hero-grid">
+      <div>
+        <div class="scene">
+          <div class="menubar">
+            <div class="left"><span class="apple">◉</span><span class="appname">信封</span><span>文件</span><span>编辑</span><span>显示</span></div>
+            <div class="right">
+              <span class="tray-flag">
+                <svg width="15" height="11" viewBox="0 0 15 11"><rect x=".6" y=".6" width="13.8" height="9.8" rx="1.6" fill="none" stroke="#F3EDE0" stroke-width="1.1"/><path d="M1 1.6 7.5 6.5 14 1.6" fill="none" stroke="#F3EDE0" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span>周五 09:30</span>
+            </div>
+          </div>
+          <div class="center-rule"></div>
+          <div class="halo"></div>
+          <div class="center-dot"></div>
+          <div class="corner c1"></div><div class="corner c2"></div>
+
+          <div class="env-float">
+            <div class="envelope theme-classic">
+              <div class="env-body"></div>
+              <svg class="env-svg" viewBox="0 0 460 300" preserveAspectRatio="none">
+                <path d="M0 300 L230 176 L460 300 Z" fill="rgba(70,42,14,.07)"/>
+                <path d="M0 0 H460 L230 176 Z" fill="url(#flapGrad)"/>
+                <g filter="url(#soft)" opacity=".5">
+                  <path d="M2 3 H458 L230 180 Z" fill="none" stroke="rgba(70,42,14,.45)" stroke-width="2.4"/>
+                </g>
+                <path d="M0 0 H460 L230 176 Z" fill="none" stroke="rgba(70,42,14,.26)" stroke-width="1"/>
+                <path d="M0 300 L230 176 L460 300" fill="none" stroke="rgba(70,42,14,.20)" stroke-width="1"/>
+                <path d="M0 298 L230 174 L460 298" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="1"/>
+              </svg>
+              <div class="env-sender"><small>寄信人</small><span>小秘书</span></div>
+              <div class="env-stamp"><div class="in"><span class="ico">🕊</span><span class="val">E · 01</span></div></div>
+              <svg class="env-postmark" viewBox="0 0 100 100">
+                <g fill="none" stroke="currentColor" stroke-width="1.6">
+                  <circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="31" stroke-width="1"/>
+                  <path d="M4 36c10-7 20 7 30 0s20 7 30 0" stroke-width="1.4"/>
+                  <path d="M4 64c10-7 20 7 30 0s20 7 30 0" stroke-width="1.4"/>
+                </g>
+                <text x="50" y="47" text-anchor="middle" font-family="SF Mono,Menlo,monospace" font-size="9" fill="currentColor">2026.12.25</text>
+                <text x="50" y="60" text-anchor="middle" font-family="SF Mono,Menlo,monospace" font-size="8" fill="currentColor">09:30 · 深圳</text>
+              </svg>
+              <div class="env-to"><small>TO</small>致 老板</div>
+              <div class="env-seal"><span>信</span></div>
+            </div>
+          </div>
+
+          <div class="scene-anno">停稳后是<b>合着的</b>：<br>寄信人、邮票图标、邮戳时间、<br>火漆封缄，标题与正文藏在里面。</div>
+          <div class="scene-cap"><b>首屏构图 · 屏幕正中</b>1.8s 落位后静止等待点击 · 信封 460×300pt</div>
+        </div>
+
+      </div>
+
+      <aside class="hero-side">
+        <div>
+          <h3>第一眼，是一封真实的信</h3>
+          <p>没有卡片、没有圆角弹窗、没有「通知中心」的模板脸。落定的东西有纸的厚度、火漆的重量和手写的寄信人——像从邮差手里接过来，而不是从系统里弹出来。</p>
+        </div>
+        <dl class="kv">
+          <dt>姿态</dt><dd>落定即平放，静止等待；不自动消失、不抢焦点、不改变当前窗口</dd>
+          <dt>点击</dt><dd>点信封任意处 → 火漆开封、封盖翻起、信纸滑出；点空白或「收起」合上</dd>
+          <dt>退场</dt><dd>合上后沿原路缩回远处光点，约 0.5 秒消失，不打断手上工作</dd>
+          <dt>来源</dt><dd>任意程序通过 TCP 发来一条 JSON 即可触发；信封上的图标、寄信人、邮戳都由消息决定</dd>
+        </dl>
+        <div class="letter-mini-wrap">
+          <div class="letter-mini">
+            <div class="letter">
+              <div class="l-top"><div class="l-mark"><span class="ico">🕊</span><span>信封 · 已拆封</span></div><span class="l-time">2026.12.25 · 09:30</span></div>
+              <h4 class="l-title">今晚 8 点发布窗口已确认</h4>
+              <div class="l-rule"></div>
+              <div class="l-meta"><b>小秘书</b><i></i><span>致 老板</span></div>
+              <div class="l-body"><p>发布窗口定在今晚 20:00，相关同学已同步。回滚脚本与值班表放在同一份文档里，评审改到明早 10:00。</p></div>
+            </div>
+          </div>
+          <div class="mini-cap">拆开后 · 信纸阅读视图（520×自适应）</div>
+        </div>
+      </aside>
+    </div>
+
+      <div class="board-head"><h3>动效分镜 · 三秒内发生的事</h3><span>4 CUTS · 1.8S + CLICK</span></div>
+      <div class="board">
+        <div class="frame f1">
+          <span class="tick">00.00s</span><span class="fno">01</span>
+          <div class="spark"></div><div class="trail"></div>
+          <div class="dim">
+            <div class="envelope theme-classic"><div class="env-body"></div><div class="env-seal"><span>信</span></div></div>
+          </div>
+          <div class="cap"><b>远处出现</b>一个暖色光点，带尾迹</div>
+        </div>
+        <div class="frame f2">
+          <span class="tick">00.60s</span><span class="fno">02</span>
+          <div class="floor"></div>
+          <div class="dim">
+            <div class="envelope theme-classic">
+              <div class="env-body"></div>
+              <svg class="env-svg" viewBox="0 0 460 300"><path d="M0 0 H460 L230 176 Z" fill="url(#flapGrad)"/><path d="M0 0 H460 L230 176 Z" fill="none" stroke="rgba(70,42,14,.26)"/></svg>
+              <div class="env-seal"><span>信</span></div>
+            </div>
+          </div>
+          <div class="cap"><b>由远及近</b>微仰、放大，影子先落下</div>
+        </div>
+        <div class="frame f3">
+          <span class="tick">01.30s</span><span class="fno">03</span>
+          <div class="floor"></div>
+          <div class="dim">
+            <div class="envelope theme-classic">
+              <div class="env-body"></div>
+              <svg class="env-svg" viewBox="0 0 460 300"><path d="M0 0 H460 L230 176 Z" fill="url(#flapGrad)"/><path d="M0 0 H460 L230 176 Z" fill="none" stroke="rgba(70,42,14,.26)"/><path d="M0 300 L230 176 L460 300" fill="none" stroke="rgba(70,42,14,.20)"/></svg>
+              <div class="env-sender"><small>寄信人</small><span>小秘书</span></div>
+              <div class="env-seal"><span>信</span></div>
+            </div>
+          </div>
+          <div class="cap"><b>落脚、展平</b>回弹两下，安静停在正中</div>
+        </div>
+        <div class="frame f4">
+          <span class="tick">CLICK</span><span class="fno">04</span>
+          <div class="click">✦</div>
+          <div class="dim">
+            <div class="letter">
+              <div class="l-top"><div class="l-mark"><span class="ico">🕊</span><span>OPENED · 已拆封</span></div><span class="l-time">2026.12.25 · 09:30</span></div>
+              <h4 class="l-title">今晚 8 点发布窗口已确认</h4>
+              <div class="l-rule"></div>
+              <div class="l-meta"><b>小秘书</b><i></i><span>致 老板</span></div>
+              <div class="l-body"><p>发布窗口定在今晚 20:00，相关同学已同步。回滚脚本与值班表放在同一份文档里。</p></div>
+              <div class="l-sign"><span class="name">小秘书</span><span class="seal-s">信</span></div>
+            </div>
+          </div>
+          <div class="cap"><b>点一下 · 拆信</b>火漆裂开、封盖翻起，信纸滑出展开</div>
+        </div>
+      </div>
+  </section>
+
+  <!-- 02 色彩 -->
+  <section>
+    <div class="sec-head"><span class="sec-no">02</span><h2>色调 · 纸、墨、火漆</h2><span>Palette</span></div>
+    <div class="cols">
+      <div>
+        <div class="swatches">
+          <div class="sw"><div class="chip" style="background:#F4EBDC"></div><div class="meta"><b>信纸白</b><code>#F4EBDC</code><em>信封与信纸的底</em></div></div>
+          <div class="sw"><div class="chip" style="background:#FBF7EF"></div><div class="meta"><b>亮纸</b><code>#FBF7EF</code><em>拆开后的信纸受光面</em></div></div>
+          <div class="sw"><div class="chip" style="background:#1C2430"></div><div class="meta"><b>墨蓝</b><code>#1C2430</code><em>标题与正文</em></div></div>
+          <div class="sw"><div class="chip" style="background:#8C1D22"></div><div class="meta"><b>火漆红</b><code>#8C1D22</code><em>封蜡、短线强调</em></div></div>
+          <div class="sw"><div class="chip" style="background:#5E1216"></div><div class="meta"><b>火漆深</b><code>#5E1216</code><em>封蜡暗部</em></div></div>
+          <div class="sw"><div class="chip" style="background:#B08A4A"></div><div class="meta"><b>黄铜</b><code>#B08A4A</code><em>午夜款封蜡 / 编号</em></div></div>
+          <div class="sw"><div class="chip" style="background:linear-gradient(150deg,#232F45,#111827)"></div><div class="meta"><b>夜航蓝</b><code>#1A2438</code><em>midnight 信封</em></div></div>
+          <div class="sw"><div class="chip" style="background:linear-gradient(150deg,#D3B48B,#AE8859)"></div><div class="meta"><b>牛皮纸</b><code>#C49F72</code><em>kraft 信封</em></div></div>
+        </div>
+      </div>
+      <div class="col-notes">
+        <h4>为什么是这套色</h4>
+        <p>它要像一封<b>真实的信</b>，而不是一个 App 卡片。信的唯一天然材料是纸；纸的天然搭配只有两样：<b>墨</b> 与 <b>火漆</b>。所以全系统只有三组颜色：纸白、墨蓝、火漆红，再加一点点黄铜做高光。</p>
+        <p>不做奶油底配暗绿、不做米白加陶土、不做玻璃拟态或紫蓝渐变——那些是网页的「高级感」，不是邮差递到手里的东西。信封需要从任何桌面壁纸上<b>一眼跳出来</b>，米白与深红在明暗背景上都成立；影子与纸张厚度由光影承担，不靠描边。</p>
+        <p>信纸永远是暖白，保证长文阅读不累；主题只换信封的皮，不换信纸。</p>
+      </div>
+    </div>
+    <div class="themes">
+        <div class="theme-card">
+          <div class="mini"><div class="dim"><div class="envelope theme-classic"><div class="env-body"></div><svg class="env-svg" viewBox="0 0 460 300"><path d="M0 0 H460 L230 176 Z" fill="url(#flapGrad)"/><path d="M0 0 H460 L230 176 Z" fill="none" stroke="rgba(70,42,14,.26)"/><path d="M0 300 L230 176 L460 300" fill="none" stroke="rgba(70,42,14,.20)"/></svg><div class="env-sender"><small>寄信人</small><span>小秘书</span></div><div class="env-stamp"><div class="in"><span class="ico">🕊</span></div></div><div class="env-seal"><span>信</span></div></div></div></div>
+          <div class="tname">暖纸 · 火漆<code>classic</code></div>
+          <div class="tdesc">默认。米白纸、酒红火漆、宋体墨字，像一封从抽屉里拿出来的旧信。</div>
+        </div>
+        <div class="theme-card">
+          <div class="mini"><div class="dim"><div class="envelope theme-midnight"><div class="env-body"></div><svg class="env-svg" viewBox="0 0 460 300"><path d="M0 0 H460 L230 176 Z" fill="url(#flapGrad)"/><path d="M0 0 H460 L230 176 Z" fill="none" stroke="rgba(0,0,0,.5)"/><path d="M0 300 L230 176 L460 300" fill="none" stroke="rgba(0,0,0,.4)"/></svg><div class="env-sender"><small>寄信人</small><span>小秘书</span></div><div class="env-stamp"><div class="in"><span class="ico">🌙</span></div></div><div class="env-seal"><span>信</span></div></div></div></div>
+          <div class="tname">夜航 · 黄铜<code>midnight</code></div>
+          <div class="tdesc">黛蓝信封压黄铜火漆。给夜间或高优先级的信，落在深色桌面上也很稳。</div>
+        </div>
+        <div class="theme-card">
+          <div class="mini"><div class="dim"><div class="envelope theme-kraft"><div class="env-body"></div><svg class="env-svg" viewBox="0 0 460 300"><path d="M0 0 H460 L230 176 Z" fill="url(#flapGrad)"/><path d="M0 0 H460 L230 176 Z" fill="none" stroke="rgba(60,36,12,.4)"/><path d="M0 300 L230 176 L460 300" fill="none" stroke="rgba(60,36,12,.36)"/></svg><div class="env-sender"><small>寄信人</small><span>小秘书</span></div><div class="env-stamp"><div class="in"><span class="ico">📜</span></div></div><div class="env-seal"><span>信</span></div></div></div></div>
+          <div class="tname">牛皮纸 · 墨封<code>kraft</code></div>
+          <div class="tdesc">粗牛皮纸配黑蜡封，邮包与电报的气质。用于系统通知、回执类消息。</div>
+        </div>
+      </div>
+  </section>
+
+  <!-- 03 打开视图 -->
+  <section>
+    <div class="sec-head"><span class="sec-no">03</span><h2>拆开 · 信纸阅读视图</h2><span>Opened Letter</span></div>
+    <div class="open-grid">
+      <div class="open-scene">
+        <div class="behind">
+          <div class="envelope theme-classic"><div class="env-body"></div></div>
+        </div>
+        <div class="letter">
+          <div class="l-wm"></div>
+          <div class="l-top">
+            <div class="l-mark"><span class="ico">🕊</span><span>信封 · 已拆封</span></div>
+            <span class="l-time">2026.12.25 09:30</span>
+          </div>
+          <h3 class="l-title">今晚 8 点发布窗口已确认</h3>
+          <div class="l-rule"></div>
+          <div class="l-meta"><b>小秘书</b><i></i><span>致 老板</span></div>
+          <div class="l-body">
+            <p>老板：</p>
+            <p>发布窗口定在今晚 20:00，相关同学已同步。回滚脚本与值班表放在同一份文档里，原定的评审改到明早 10:00，日历已更新，直接确认即可。</p>
+          </div>
+          <div class="l-sign"><span class="name">小秘书</span><span class="seal-s">信</span></div>
+          <div class="l-foot"><span>点击空白处收起 · Esc 也可</span><button class="l-btn">收起</button></div>
+        </div>
+      </div>
+      <div class="open-notes">
+        <h3>读完，再合上</h3>
+        <p>信纸滑出时不遮住整个屏幕：520pt 宽、内容自适应高度，四角留出桌面。它是一封可以被读完的信，不是一个需要关闭的弹窗。</p>
+        <ul class="anno-list">
+          <li><b>01 头部</b><span>邮票图标（来自协议 <code>icon</code>）+「已拆封」小标，右侧是发送时间。</span></li>
+          <li><b>02 标题</b><span>宋体 30pt 粗体，来自 <code>title</code>；一行给足，自动换行最多三行。</span></li>
+          <li><b>03 分隔</b><span>一道 38pt 火漆红短线，全篇唯一的强调线。</span></li>
+          <li><b>04 元信息</b><span>寄信人（<code>sender</code>）· 收信人（<code>recipient</code>），来自协议。</span></li>
+          <li><b>05 正文</b><span>苹方 15pt / 行高 1.95，支持换行分段；长内容滚动，不超过屏幕高度 78%。</span></li>
+          <li><b>06 落款</b><span>楷体签名 + 缩小的火漆印，信纸右下角有 5% 透明度的火漆水印。</span></li>
+          <li><b>07 收起</b><span>点信纸外的空白、点「收起」或按 Esc：信纸滑回信封、合上、缩回远处。</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 字体 -->
+  <section>
+    <div class="sec-head"><span class="sec-no">04</span><h2>字体 · 宋体标题、苹方正文、楷体寄信人</h2><span>Typography</span></div>
+    <div class="type-grid">
+      <div class="specimen">
+        <div class="spec-row"><span class="tag">L1 标题 / Songti SC 700</span><span class="sp-title">今晚 8 点发布窗口已确认</span></div>
+        <div class="spec-row"><span class="tag">L2 小标题 / Songti SC 700</span><span class="sp-h2">一封从远处飞来的信</span></div>
+        <div class="spec-row"><span class="tag">手写 / Kaiti SC 400</span><span class="sp-hand">寄信人 · 小秘书 &nbsp; 致 老板</span></div>
+        <div class="spec-row"><span class="tag">正文 / PingFang SC 400</span><span class="sp-body">发布窗口定在今晚 20:00，相关同学已同步。回滚脚本与值班表放在同一份文档里，直接确认即可。</span></div>
+        <div class="spec-row"><span class="tag">元信息 / SF Mono 500</span><span class="sp-meta">ENVELOPE · 01 &nbsp; 2026.12.25 09:30 &nbsp; TCP :7420</span></div>
+      </div>
+      <div class="type-rules">
+        <h4>用法与理由</h4>
+        <ul>
+          <li><b>标题用宋体</b>：宋体是印刷书籍与书信的字体，笔画有粗细对比，一眼区别于系统通知的苹方/无衬线。</li>
+          <li><b>寄信人用楷体</b>：模拟手写落款与「致 老板」，只在信封表面出现，不用于正文。</li>
+          <li><b>正文用苹方</b>：macOS 中文屏显最清晰，长段落不累；字号 15pt、行高 1.95，接近纸信的行距。</li>
+          <li><b>时间、编号用等宽</b>：邮戳、协议字段、端口号，小号大字距，像盖上去的章。</li>
+          <li><b>字号</b>：标题 30 / 信封寄信人 26 楷 / 正文 15 / 元信息 12.5 / 邮戳与标号 10–11。</li>
+          <li><b>字重</b>：只用 Regular 与 Bold 两档，不用中等粗细堆层级。</li>
+        </ul>
+        <h4>图标与图形</h4>
+        <ul>
+          <li>邮票与火漆里的图标由协议传入（emoji 或单个字符，如 🕊 / 信 / ✓），默认 🕊。</li>
+          <li>火漆、邮戳、折痕全部用图形绘制，不引入图标库；窗外不加装饰性插画。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="icons-row">
+      <span class="lead">Protocol icon samples</span>
+      <span class="ichip"><i>🕊</i>默认 · 一般消息</span>
+      <span class="ichip"><i>✓</i>回执 · 构建完成</span>
+      <span class="ichip"><i>!</i>提醒 · 需处理</span>
+      <span class="ichip"><i>🌙</i>夜间 · 免打扰暂存</span>
+      <span class="ichip"><i>信</i>自定义字 · 密函</span>
+    </div>
+  </section>
+
+  <!-- 05 状态栏和协议 -->
+  <section>
+    <div class="sec-head"><span class="sec-no">05</span><h2>状态栏 · 一个随时收信的小开关</h2><span>Menu Bar &amp; Protocol</span></div>
+    <div class="proto">
+      <div class="tray-demo">
+        <div class="tray-strip">
+          <span class="on">
+            <svg width="15" height="11" viewBox="0 0 15 11"><rect x=".6" y=".6" width="13.8" height="9.8" rx="1.6" fill="none" stroke="#F3EDE0" stroke-width="1.1"/><path d="M1 1.6 7.5 6.5 14 1.6" fill="none" stroke="#F3EDE0" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>周五 09:30</span>
+        </div>
+        <div class="tray-menu">
+          <div class="mi"><span class="chk">●</span><span><span class="dot"></span>正在收听</span><small>TCP :7420</small></div>
+          <div class="mi muted"><span class="chk"></span><span>暂停接收信封</span><small>关掉端口</small></div>
+          <div class="mi"><span class="chk">✓</span><span>免打扰（暂存不弹）</span><small>已存 2 封</small></div>
+          <div class="sep"></div>
+          <div class="mi"><span class="chk"></span><span>发一封测试信</span><small>⌘T</small></div>
+          <div class="mi"><span class="chk"></span><span>复制收听地址</span><small>127.0.0.1:7420</small></div>
+          <div class="sep"></div>
+          <div class="mi"><span class="chk"></span><span>退出信封</span><small>⌘Q</small></div>
+        </div>
+        <div class="tray-caption">状态栏只留一个信封小图标。<b>暂停接收</b> = 关掉端口，连不上；<b>免打扰</b> = 照收不弹，打开后按顺序补拆。</div>
+      </div>
+      <div>
+        <div class="code-card">
+          <div class="bar"><span>TCP · 一行一条 JSON</span><b>nc 127.0.0.1 7420</b></div>
+<pre>{
+  <span class="k">"type"</span>: <span class="s">"letter"</span>,
+  <span class="k">"theme"</span>: <span class="s">"classic"</span>,          <span class="p">// classic | midnight | kraft</span>
+  <span class="k">"icon"</span>: <span class="s">"🕊"</span>,              <span class="p">// 邮票 / 火漆里的图标</span>
+  <span class="k">"sender"</span>: <span class="s">"小秘书"</span>,
+  <span class="k">"recipient"</span>: <span class="s">"老板"</span>,         <span class="p">// 可选，默认「你」</span>
+  <span class="k">"title"</span>: <span class="s">"今晚 8 点发布窗口已确认"</span>,
+  <span class="k">"body"</span>: <span class="s">"发布窗口定在今晚 20:00，\n相关同学已同步。"</span>,
+  <span class="k">"sent_at"</span>: <span class="s">"2026-12-25T09:30:00+08:00"</span>  <span class="p">// 可选，默认收到时刻</span>
+}
+<span class="p">→</span> <span class="b">{"ok":true,"status":"accepted","id":"a3f9"}</span>
+<span class="p">→</span> <span class="b">{"ok":true,"status":"queued","id":"a3f9"}</span>   <span class="p">// 免打扰时</span></pre>
+        </div>
+        <div class="proto-notes">
+          <div class="pnote"><b>TCP 而不是 HTTP</b><span>一个常驻本地端口、按行分隔的 JSON，不引入 Web 框架；任何脚本、终端、守护进程都能直接写一行过去，也方便以后挂多个发送端。</span></div>
+          <div class="pnote"><b>样式由消息决定</b><span><code>theme</code> 选信封皮，<code>icon</code> 定邮票与火漆，<code>sender / title / body / sent_at</code> 填内容；缺省字段全部有默认值。</span></div>
+          <div class="pnote"><b>确认与忽略</b><span>解析失败回 <code>{"ok":false,"error":"…"}</code>；未知字段留作扩展，不报错；<code>type:"ping"</code> 用于探活。</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span><b>信封 ENVELOPE</b> · 视觉风格板 rev.01 · 2026-12-25</span>
+    <span>待老板确认：信封配色与材质 / 信纸版式 / 状态栏菜单项 → 确认后进入 Rust 实现</span>
+  </footer>
+</div>
+</body>
+</html>

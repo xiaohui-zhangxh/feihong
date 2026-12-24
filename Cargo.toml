@@ -1,0 +1,20 @@
+[package]
+name = "feihong"
+version = "0.4.0"
+edition = "2021"
+description = "飞鸿 Feihong — 一封从外太空飞来的中国古代书信：macOS 状态栏信封通知应用，内置给 AI 的 MCP 接口（Rust + Rune，原生 GPU 渲染）"
+license = "MIT"
+repository = "https://github.com/xiaohui-zhangxh/feihong"
+homepage = "https://github.com/xiaohui-zhangxh/feihong"
+readme = "README.md"
+keywords = ["macos", "menubar", "notification", "mcp", "rune"]
+categories = ["gui"]
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75", default-features = true }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[profile.dev]
+debug = 0
+incremental = true

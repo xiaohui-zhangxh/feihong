@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="space" x1="0.05" y1="0" x2="0.95" y2="1">
+      <stop offset="0" stop-color="#0B1A30"/>
+      <stop offset="0.42" stop-color="#060D1B"/>
+      <stop offset="1" stop-color="#02040A"/>
+    </linearGradient>
+    <!-- 星汉：一条极淡的银河斜带 -->
+    <radialGradient id="milky" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#B9D8FF" stop-opacity="0.13"/>
+      <stop offset="0.55" stop-color="#8FB6FF" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#8FB6FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cool" cx="0.14" cy="0.12" r="0.58">
+      <stop offset="0" stop-color="#4D6FE0" stop-opacity="0.34"/>
+      <stop offset="0.55" stop-color="#2C3F86" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2C3F86" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warm" cx="0.86" cy="0.9" r="0.55">
+      <stop offset="0" stop-color="#E07A4C" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#7A3230" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#7A3230" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.54" r="0.44">
+      <stop offset="0" stop-color="#FFE2A8" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#FFE2A8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="0.08" y1="0" x2="0.92" y2="1">
+      <stop offset="0" stop-color="#FCF6E8"/>
+      <stop offset="0.48" stop-color="#F3E6CA"/>
+      <stop offset="1" stop-color="#E2CEA6"/>
+    </linearGradient>
+    <linearGradient id="paperSheen" x1="0" y1="0" x2="1" y2="0.25">
+      <stop offset="0" stop-color="#FFFBF0" stop-opacity="0.55"/>
+      <stop offset="0.28" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.78" stop-color="#6B4A22" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#3A2610" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="vermilion" x1="0.2" y1="0.15" x2="0.85" y2="0.9">
+      <stop offset="0" stop-color="#CF4B3A"/>
+      <stop offset="0.45" stop-color="#AC3024"/>
+      <stop offset="1" stop-color="#741C16"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9BEBFF" stop-opacity="0.42"/>
+      <stop offset="0.4" stop-color="#6FE3FF" stop-opacity="0.06"/>
+      <stop offset="0.72" stop-color="#FFB35C" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFB35C" stop-opacity="0.36"/>
+    </linearGradient>
+    <filter id="paperGrain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.9"/></feComponentTransfer>
+    </filter>
+    <filter id="softShadow" x="-40%" y="-30%" width="180%" height="170%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <filter id="sealShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <clipPath id="squircle"><rect x="100" y="100" width="824" height="824" rx="190" ry="190"/></clipPath>
+    <clipPath id="paperClip"><rect x="308" y="236" width="408" height="566" rx="10"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <!-- outer space: restrained night sky -->
+    <rect x="100" y="100" width="824" height="824" fill="url(#space)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#cool)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#warm)"/>
+    <ellipse cx="512" cy="648" rx="470" ry="128" fill="url(#milky)" transform="rotate(-30 512 648)"/>
+    <ellipse cx="640" cy="420" rx="360" ry="86" fill="url(#milky)" transform="rotate(-30 640 420)" opacity="0.7"/>
+
+    <!-- fine star dust (small, quiet) -->
+    <g fill="#EAF3FF">
+      <circle cx="168" cy="196" r="2.2" opacity="0.75"/>
+      <circle cx="224" cy="248" r="1.4" opacity="0.45"/>
+      <circle cx="286" cy="170" r="1.8" opacity="0.6"/>
+      <circle cx="354" cy="212" r="1.3" opacity="0.4"/>
+      <circle cx="150" cy="322" r="1.6" opacity="0.5"/>
+      <circle cx="212" cy="392" r="1.3" opacity="0.35"/>
+      <circle cx="178" cy="486" r="1.8" opacity="0.5"/>
+      <circle cx="148" cy="590" r="1.4" opacity="0.4"/>
+      <circle cx="196" cy="700" r="1.8" opacity="0.5"/>
+      <circle cx="152" cy="792" r="2" opacity="0.55"/>
+      <circle cx="232" cy="846" r="1.3" opacity="0.35"/>
+      <circle cx="756" cy="156" r="2" opacity="0.7"/>
+      <circle cx="818" cy="218" r="1.4" opacity="0.5"/>
+      <circle cx="876" cy="176" r="1.6" opacity="0.55"/>
+      <circle cx="846" cy="286" r="1.3" opacity="0.4"/>
+      <circle cx="894" cy="352" r="1.8" opacity="0.5"/>
+      <circle cx="856" cy="438" r="1.3" opacity="0.35"/>
+      <circle cx="886" cy="520" r="1.6" opacity="0.45"/>
+      <circle cx="842" cy="596" r="1.4" opacity="0.4"/>
+      <circle cx="892" cy="680" r="1.8" opacity="0.5"/>
+      <circle cx="838" cy="756" r="1.3" opacity="0.4"/>
+      <circle cx="880" cy="842" r="1.8" opacity="0.5"/>
+      <circle cx="770" cy="884" r="1.3" opacity="0.35"/>
+      <circle cx="688" cy="164" r="1.3" opacity="0.35"/>
+      <circle cx="520" cy="136" r="1.6" opacity="0.45"/>
+      <circle cx="414" cy="152" r="1.2" opacity="0.3"/>
+      <circle cx="302" cy="880" r="1.4" opacity="0.35"/>
+      <circle cx="404" cy="894" r="1.2" opacity="0.3"/>
+      <circle cx="584" cy="890" r="1.3" opacity="0.3"/>
+      <circle cx="690" cy="856" r="1.6" opacity="0.4"/>
+      <circle cx="256" cy="580" r="1.2" opacity="0.3"/>
+      <circle cx="772" cy="456" r="1.2" opacity="0.3"/>
+    </g>
+    <g fill="#CFE8FF">
+      <circle cx="196" cy="146" r="2.6" opacity="0.8"/>
+      <circle cx="800" cy="322" r="2.4" opacity="0.7"/>
+      <circle cx="860" cy="808" r="2.4" opacity="0.7"/>
+      <circle cx="236" cy="772" r="2.4" opacity="0.65"/>
+      <circle cx="636" cy="134" r="2.2" opacity="0.6"/>
+      <circle cx="134" cy="704" r="2.2" opacity="0.55"/>
+    </g>
+
+    <!-- warm halo behind the letter -->
+    <rect x="100" y="100" width="824" height="824" fill="url(#halo)"/>
+
+    <!-- the ancient letter: one vertical sheet of xuan paper, gently tilted -->
+    <g transform="rotate(-5 512 520)">
+      <!-- shadow -->
+      <rect x="322" y="262" width="404" height="562" rx="12" fill="#000" opacity="0.66" filter="url(#softShadow)"/>
+
+      <!-- paper -->
+      <rect x="308" y="236" width="408" height="566" rx="10" fill="url(#paper)"/>
+      <g clip-path="url(#paperClip)">
+        <!-- fibres -->
+        <rect x="308" y="236" width="408" height="566" filter="url(#paperGrain)" opacity="0.16" style="mix-blend-mode:multiply"/>
+        <!-- laid lines -->
+        <g stroke="#8C6A3A" stroke-opacity="0.07" stroke-width="2">
+          <path d="M330 302 H694"/><path d="M330 378 H694"/><path d="M330 454 H694"/><path d="M330 530 H694"/><path d="M330 606 H694"/><path d="M330 682 H694"/><path d="M330 758 H694"/>
+        </g>
+        <rect x="308" y="236" width="408" height="566" fill="url(#paperSheen)"/>
+      </g>
+
+      <!-- red ruled frame: 朱丝栏 -->
+      <rect x="332" y="260" width="360" height="518" fill="none" stroke="#A8322A" stroke-width="5" opacity="0.78"/>
+      <rect x="342" y="270" width="340" height="498" fill="none" stroke="#A8322A" stroke-width="2" opacity="0.42"/>
+
+      <!-- small top mark -->
+      <text x="517" y="316" text-anchor="middle" font-family="Songti SC, STSong, serif" font-size="27" letter-spacing="14" fill="#8A5A3A" opacity="0.78">尺 素</text>
+
+      <!-- right column: 台启 -->
+      <g font-family="Kaiti SC, STKaiti, Songti SC, serif" font-weight="400" fill="#241B13">
+        <text x="636" y="424" text-anchor="middle" font-size="82">台</text>
+        <text x="636" y="528" text-anchor="middle" font-size="82">启</text>
+      </g>
+
+      <!-- left column: 飞鸿缄 -->
+      <g font-family="Kaiti SC, STKaiti, Songti SC, serif" font-weight="400" fill="#3A2C1F">
+        <text x="404" y="430" text-anchor="middle" font-size="46">飞</text>
+        <text x="404" y="492" text-anchor="middle" font-size="46">鸿</text>
+        <text x="404" y="554" text-anchor="middle" font-size="46">缄</text>
+      </g>
+
+      <!-- vermilion seal: 信 -->
+      <g transform="rotate(-3.5 420 706)">
+        <rect x="372" y="662" width="108" height="108" rx="11" fill="#000" opacity="0.3" filter="url(#sealShadow)"/>
+        <rect x="370" y="656" width="108" height="108" rx="10" fill="url(#vermilion)"/>
+        <rect x="380" y="666" width="88" height="88" rx="6" fill="none" stroke="#FBE6D2" stroke-opacity="0.5" stroke-width="4"/>
+        <text x="424" y="735" text-anchor="middle" font-family="Songti SC, STSong, serif" font-weight="700" font-size="68" fill="#FCEEDD">信</text>
+      </g>
+
+      <!-- paper edge light -->
+      <rect x="309" y="237" width="406" height="564" rx="9" fill="none" stroke="#FFF9EA" stroke-opacity="0.35" stroke-width="2"/>
+    </g>
+  </g>
+
+  <!-- rim -->
+  <rect x="101.5" y="101.5" width="821" height="821" rx="189" fill="none" stroke="url(#rim)" stroke-width="3"/>
+</svg>

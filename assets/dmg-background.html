@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>飞鸿 Feihong · DMG cover</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#F3E8D0}
+  body{
+    width:680px;height:460px;overflow:hidden;position:relative;
+    font-family:"PingFang SC",-apple-system,"Helvetica Neue",sans-serif;
+    color:#3A2C1F;-webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(520px 340px at 14% 10%, rgba(255,255,255,.55), transparent 62%),
+      radial-gradient(420px 300px at 88% 92%, rgba(168,50,42,.08), transparent 62%),
+      linear-gradient(155deg,#FCF7EB 0%,#F4E9D2 52%,#E8D7B6 100%);
+  }
+  /* xuan-paper grain */
+  .grain{position:absolute;inset:0;opacity:.14;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");}
+  /* 朱丝栏 double frame */
+  .frame{position:absolute;left:14px;top:14px;right:14px;bottom:14px;border:1.5px solid rgba(168,50,42,.55)}
+  .frame::before{content:"";position:absolute;inset:5px;border:1px solid rgba(168,50,42,.28)}
+  /* faint star specks as ink dots, quiet */
+  .stars i{position:absolute;background:#8C6A3A;border-radius:50%}
+  .top{position:absolute;left:0;right:0;top:30px;text-align:center}
+  .title-row{display:flex;align-items:center;justify-content:center;gap:12px}
+  .brand{font:700 40px/1 "Songti SC","STSong",serif;letter-spacing:.24em;color:#1F1811}
+  .seal{width:30px;height:30px;border-radius:4px;background:linear-gradient(145deg,#C44432,#9A2A1F 55%,#6E1A14);display:flex;align-items:center;justify-content:center;color:#FBEBDA;font:700 19px/1 "Songti SC",serif;box-shadow:1px 1px 0 rgba(60,20,10,.25);transform:rotate(-3deg)}
+  .en{font:500 11px/1 "SF Mono",Menlo,monospace;letter-spacing:.34em;color:#8C5B3C;margin-top:9px}
+  .sub{margin-top:11px;font-size:12.5px;letter-spacing:.05em;color:#6B5B47}
+  .sub b{color:#2A2119;font-weight:600}
+  /* Finder puts the real icons at: 飞鸿.app (170,192), Applications (510,192) */
+  .halo{position:absolute;border-radius:50%}
+  .halo.left{left:62px;top:84px;width:216px;height:216px;background:radial-gradient(closest-side,rgba(255,255,255,.85),rgba(255,255,255,.25) 55%,transparent 74%);box-shadow:0 0 0 1px rgba(168,50,42,.06)}
+  .halo.right{left:402px;top:84px;width:216px;height:216px;background:radial-gradient(closest-side,rgba(255,255,255,.78),rgba(255,255,255,.20) 55%,transparent 74%);box-shadow:0 0 0 1px rgba(168,50,42,.06)}
+  .arrow{position:absolute;left:250px;top:175px;width:176px;height:34px}
+  .arrow .label{position:absolute;left:-40px;right:-40px;top:-27px;text-align:center;font:600 12.5px/1 "PingFang SC",sans-serif;letter-spacing:.34em;color:#8C1D22;white-space:nowrap}
+  .arrow .hint{position:absolute;left:-53px;right:-53px;top:42px;text-align:center;font-size:11.5px;letter-spacing:.05em;color:#6B5B47;white-space:nowrap}
+  .foot{position:absolute;left:0;right:0;bottom:11px;text-align:center;font-size:10.5px;line-height:1.6;color:#6B5B47;white-space:nowrap}
+  .foot b{color:#2A2119;font-weight:600}
+  .pill{display:inline-block;margin-right:5px;padding:1px 8px;border:1px solid rgba(168,50,42,.55);border-radius:999px;color:#8C1D22;font-size:10.5px;letter-spacing:.04em}
+</style>
+</head>
+<body>
+  <div class="grain"></div>
+  <div class="frame"></div>
+  <div class="stars">
+    <i style="left:30px;top:72px;width:2px;height:2px;opacity:.35"></i>
+    <i style="left:84px;top:118px;width:1.6px;height:1.6px;opacity:.25"></i>
+    <i style="left:44px;top:190px;width:2px;height:2px;opacity:.28"></i>
+    <i style="left:116px;top:64px;width:1.5px;height:1.5px;opacity:.22"></i>
+    <i style="left:236px;top:92px;width:1.5px;height:1.5px;opacity:.2"></i>
+    <i style="left:336px;top:120px;width:1.8px;height:1.8px;opacity:.25"></i>
+    <i style="left:446px;top:78px;width:1.6px;height:1.6px;opacity:.22"></i>
+    <i style="left:548px;top:64px;width:2px;height:2px;opacity:.28"></i>
+    <i style="left:626px;top:112px;width:1.6px;height:1.6px;opacity:.24"></i>
+    <i style="left:648px;top:214px;width:2px;height:2px;opacity:.25"></i>
+    <i style="left:618px;top:306px;width:1.6px;height:1.6px;opacity:.2"></i>
+    <i style="left:38px;top:330px;width:1.8px;height:1.8px;opacity:.22"></i>
+    <i style="left:126px;top:336px;width:1.4px;height:1.4px;opacity:.18"></i>
+    <i style="left:420px;top:322px;width:1.4px;height:1.4px;opacity:.18"></i>
+    <i style="left:560px;top:344px;width:1.6px;height:1.6px;opacity:.2"></i>
+    <i style="left:642px;top:398px;width:1.5px;height:1.5px;opacity:.2"></i>
+  </div>
+
+  <div class="top">
+    <div class="title-row"><span class="brand">飞鸿</span><span class="seal">信</span></div>
+    <div class="en">FEIHONG</div>
+    <div class="sub">把 <b>飞鸿</b> 拖到右边的 <b>Applications</b> 文件夹 · 一拖即装</div>
+  </div>
+
+  <div class="halo left"></div>
+  <div class="halo right"></div>
+
+  <div class="arrow">
+    <div class="label">拖 动 安 装</div>
+    <svg width="176" height="34" viewBox="0 0 176 34">
+      <circle cx="10" cy="17" r="3.4" fill="#B23A2A"/>
+      <circle cx="26" cy="17" r="2.4" fill="#B23A2A" opacity=".85"/>
+      <circle cx="40" cy="17" r="2.2" fill="#A8492E" opacity=".78"/>
+      <circle cx="54" cy="17" r="2.2" fill="#9C5631" opacity=".74"/>
+      <circle cx="68" cy="17" r="2.2" fill="#8F6235" opacity=".72"/>
+      <circle cx="82" cy="17" r="2.2" fill="#836C3A" opacity=".72"/>
+      <circle cx="96" cy="17" r="2.3" fill="#77743E" opacity=".74"/>
+      <circle cx="110" cy="17" r="2.3" fill="#6A7A45" opacity=".78"/>
+      <circle cx="124" cy="17" r="2.4" fill="#5A7E55" opacity=".82"/>
+      <circle cx="138" cy="17" r="2.4" fill="#3F7C77" opacity=".86"/>
+      <path d="M 130 6 L 160 17 L 130 28" fill="none" stroke="#8C5B3C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="hint">一键复制到「应用程序」</div>
+  </div>
+
+  <div class="foot">
+    <span class="pill">未签名版</span>首次打开若提示「已损坏」：运行 <b>安装飞鸿.command</b>（右键 → 打开），或按 <b>安装说明.txt</b> 执行 xattr 命令
+  </div>
+</body>
+</html>

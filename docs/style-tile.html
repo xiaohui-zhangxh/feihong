@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>信封 Envelope · 视觉风格板 rev.02 · 两个方向</title>
+<style>
+  :root{
+    --ink:#1C2430; --ink-soft:#4C5665;
+    --paper:#F4EBDC; --paper-hi:#FBF7EF;
+    --oxblood:#8C1D22; --oxblood-deep:#5E1216; --brass:#B08A4A;
+    --slate:#14171D; --slate-2:#1B2029; --mist:#9199A6;
+    --line:rgba(255,255,255,.10); --line-warm:rgba(236,213,174,.14);
+    --serif:"Songti SC","STSong","Iowan Old Style",serif;
+    --sans:"PingFang SC",-apple-system,"Helvetica Neue",sans-serif;
+    --sf:"SF Pro Display","Avenir Next","PingFang SC",sans-serif;
+    --hand:"Kaiti SC","STKaiti",var(--serif);
+    --mono:"SF Mono","Menlo",ui-monospace,monospace;
+    --cyan:#6FE3FF; --cyan-soft:#9BEBFF; --amber:#FFB35C;
+    --void:#05090F; --glass:#0E1A26; --ice:#E9F3FA; --cy-muted:#7E9BB0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(1100px 620px at 82% -6%, rgba(111,227,255,.06), transparent 60%),
+      radial-gradient(1000px 620px at 4% 34%, rgba(140,29,34,.10), transparent 58%),
+      #0D1015;
+    color:#E9E3D6;font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.28;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  }
+  .page{max-width:1240px;margin:0 auto;padding:42px 40px 90px;position:relative}
+
+  /* masthead */
+  .masthead{border-top:1px solid rgba(233,227,214,.35);border-bottom:1px solid var(--line);padding:14px 0 0}
+  .mast-strip{display:flex;justify-content:space-between;align-items:baseline;font:500 11px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--mist)}
+  .mast-strip b{color:#E9E3D6;font-weight:600}
+  .mast-title{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin:50px 0 28px}
+  .mast-title h1{font:700 clamp(42px,6vw,76px)/1.05 var(--serif);letter-spacing:.02em;margin:0;color:#F3EDE0}
+  .mast-title h1 em{font-style:normal;color:var(--cyan)}
+  .mast-title h1 i{font-style:normal;color:var(--brass)}
+  .mast-note{max-width:330px;padding-bottom:10px;color:#B8B2A4;font-size:13.5px;line-height:1.9}
+  .mast-note strong{color:#F3EDE0;font-weight:500}
+  .mast-note .stamp-mini{display:inline-block;margin-bottom:10px;font:500 10px/1 var(--mono);letter-spacing:.16em;color:var(--brass);border:1px solid rgba(176,138,74,.5);padding:6px 8px;border-radius:2px}
+  .intro{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px}
+  .intro div{border:1px solid var(--line);border-radius:8px;padding:15px 18px;background:rgba(255,255,255,.02);font-size:12.5px;line-height:1.8;color:#B8B1A3}
+  .intro b{display:block;font:500 12px/1.5 var(--sans);color:#EEE7D8;margin-bottom:3px;letter-spacing:.02em}
+
+  /* direction shells */
+  .dir{border-radius:16px;padding:40px 40px 44px;margin-top:26px;position:relative;overflow:hidden}
+  .dir-future{
+    background:
+      radial-gradient(760px 420px at 50% 0%, rgba(111,227,255,.10), transparent 62%),
+      radial-gradient(620px 380px at 96% 88%, rgba(255,179,92,.06), transparent 60%),
+      linear-gradient(165deg,#080E17 0%,#05090F 48%,#070D15 100%);
+    box-shadow:inset 0 0 0 1px rgba(111,227,255,.14), 0 40px 80px -40px rgba(0,0,0,.9);
+  }
+  .dir-relic{
+    background:
+      radial-gradient(760px 440px at 12% 0%, rgba(176,138,74,.11), transparent 62%),
+      radial-gradient(720px 420px at 94% 84%, rgba(140,29,34,.16), transparent 62%),
+      linear-gradient(165deg,#1B1612 0%,#14110E 55%,#0F0D0B 100%);
+    box-shadow:inset 0 0 0 1px rgba(236,213,174,.14), 0 40px 80px -40px rgba(0,0,0,.9);
+  }
+  .dir-head{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;padding-bottom:22px;margin-bottom:28px;border-bottom:1px solid var(--line)}
+  .dir-eyebrow{font:500 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);margin-bottom:12px}
+  .dir-relic .dir-eyebrow{color:var(--brass)}
+  .dir-head h2{margin:0 0 10px;font:700 34px/1.2 var(--serif);letter-spacing:.04em;color:#F4EEE1}
+  .dir-future .dir-head h2{font:600 34px/1.2 var(--sf);letter-spacing:.06em}
+  .dir-head p{margin:0;max-width:560px;font-size:13.5px;line-height:1.95;color:#B4AE9F}
+  .dir-future .dir-head p{color:#9FB3C2}
+  .dir-badge{flex:none;text-align:right;font:500 10px/1.9 var(--mono);letter-spacing:.14em;color:var(--mist)}
+  .dir-badge b{display:block;font:600 15px/1.4 var(--mono);letter-spacing:.06em;color:var(--cyan)}
+  .dir-relic .dir-badge b{color:var(--brass)}
+
+  /* ============ FUTURE ============ */
+  .fh-grid{display:grid;grid-template-columns:1.18fr .82fr;gap:22px;align-items:stretch}
+  .scene-future{
+    position:relative;border-radius:12px;overflow:hidden;height:570px;
+    background:
+      radial-gradient(560px 360px at 50% 53%, rgba(111,227,255,.13), transparent 64%),
+      radial-gradient(480px 240px at 90% 8%, rgba(255,179,92,.06), transparent 60%),
+      linear-gradient(158deg,#0A1521 0%,#050A11 55%,#04070C 100%);
+    box-shadow:inset 0 0 0 1px rgba(111,227,255,.16), 0 30px 60px -30px rgba(0,0,0,.9);
+  }
+  .scene-future::before{
+    content:"";position:absolute;inset:0;opacity:.65;pointer-events:none;
+    background-image:
+      radial-gradient(1px 1px at 14% 22%, #D8F4FF 60%, transparent 61%),
+      radial-gradient(1px 1px at 38% 12%, #9BD9F2 60%, transparent 61%),
+      radial-gradient(1.4px 1.4px at 72% 18%, #EAF8FF 60%, transparent 61%),
+      radial-gradient(1px 1px at 88% 44%, #8FD0EA 60%, transparent 61%),
+      radial-gradient(1px 1px at 22% 76%, #C9ECFA 60%, transparent 61%),
+      radial-gradient(1.2px 1.2px at 64% 86%, #8AC7E0 60%, transparent 61%),
+      radial-gradient(1px 1px at 80% 66%, #D8F4FF 60%, transparent 61%),
+      radial-gradient(1px 1px at 8% 48%, #9BD9F2 60%, transparent 61%);
+    background-size:340px 300px,420px 360px,380px 340px,460px 380px,360px 320px,400px 350px,330px 310px,440px 390px;
+    background-repeat:repeat;
+  }
+  .scene-future::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(90deg, transparent calc(50% - .5px), rgba(111,227,255,.10) 50%, transparent calc(50% + .5px)),
+      linear-gradient(0deg, transparent calc(50% - .5px), rgba(111,227,255,.08) 50%, transparent calc(50% + .5px));
+  }
+  .scene-future .hud{position:absolute;z-index:2;font:500 9px/1.8 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(155,200,224,.55)}
+  .scene-future .hud.tl{left:20px;top:16px}
+  .scene-future .hud.tr{right:20px;top:16px;text-align:right}
+  .scene-future .hud.bl{left:20px;bottom:16px}
+  .scene-future .hud b{color:var(--cyan);font-weight:500}
+  .scene-future .envf-float{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);z-index:3}
+  .scene-future .anno{position:absolute;z-index:4;right:22px;top:52px;max-width:182px;text-align:right;font-size:12px;line-height:1.85;color:rgba(159,190,209,.78)}
+  .scene-future .anno b{color:var(--cyan-soft);font-weight:500}
+
+  /* future envelope */
+  .envf-wrap{position:relative;width:460px;height:300px;filter:drop-shadow(0 0 44px rgba(111,227,255,.26)) drop-shadow(0 32px 30px rgba(0,0,0,.72));font-family:var(--sf);color:#E9F4FB}
+  .envf-aura{position:absolute;inset:-90px;background:radial-gradient(closest-side, rgba(111,227,255,.20), rgba(111,227,255,.05) 55%, transparent 74%);filter:blur(8px);pointer-events:none}
+  .envf-shell{position:absolute;inset:0;padding:1.5px;clip-path:polygon(20px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px),0 20px);background:linear-gradient(148deg, rgba(139,235,255,.92) 0%, rgba(111,227,255,.30) 30%, rgba(111,227,255,.10) 62%, rgba(255,179,92,.55) 100%)}
+  .envf-body{position:relative;width:100%;height:100%;overflow:hidden;clip-path:polygon(19px 0,calc(100% - 19px) 0,100% 19px,100% calc(100% - 19px),calc(100% - 19px) 100%,19px 100%,0 calc(100% - 19px),0 19px);
+    background:linear-gradient(152deg, rgba(27,48,66,.97) 0%, rgba(9,18,28,.985) 52%, rgba(12,23,35,.985) 100%)}
+  .envf-body::before{content:"";position:absolute;inset:0;opacity:.30;background-image:linear-gradient(rgba(111,227,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(111,227,255,.16) 1px,transparent 1px);background-size:26px 26px;-webkit-mask-image:radial-gradient(120% 95% at 50% 46%,rgba(0,0,0,.95) 15%,transparent 82%);mask-image:radial-gradient(120% 95% at 50% 46%,rgba(0,0,0,.95) 15%,transparent 82%)}
+  .envf-body::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,transparent 52%,rgba(190,240,255,.08) 60%,rgba(190,240,255,.02) 66%,transparent 74%);pointer-events:none}
+  .envf-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .envf-from{position:absolute;left:34px;top:27px;z-index:2}
+  .envf-from small{display:block;font:500 8px/1 var(--mono);letter-spacing:.24em;color:var(--cy-muted);margin-bottom:7px}
+  .envf-from span{display:block;font:600 23px/1 var(--sf);letter-spacing:.1em;color:#F0FAFF;text-shadow:0 0 16px rgba(111,227,255,.35)}
+  .envf-from i{display:block;width:26px;height:1px;margin-top:9px;background:linear-gradient(90deg,var(--cyan),transparent)}
+  .envf-stamp{position:absolute;right:30px;top:26px;z-index:2;width:62px;height:76px;border:1px solid rgba(111,227,255,.52);background:linear-gradient(165deg,rgba(111,227,255,.11),rgba(111,227,255,.02));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:inset 0 0 18px rgba(111,227,255,.10), 0 0 14px rgba(111,227,255,.10)}
+  .envf-stamp::before,.envf-stamp::after{content:"";position:absolute;width:6px;height:6px;border:1px solid rgba(255,179,92,.75)}
+  .envf-stamp::before{left:-4px;top:-4px;border-right:0;border-bottom:0}
+  .envf-stamp::after{right:-4px;bottom:-4px;border-left:0;border-top:0}
+  .envf-stamp .ico{font:600 25px/1 var(--sf);color:var(--cyan-soft);text-shadow:0 0 14px rgba(111,227,255,.75)}
+  .envf-stamp .val{font:500 7px/1 var(--mono);letter-spacing:.18em;color:#8FB6CA}
+  .envf-sigil{position:absolute;left:50%;top:55%;width:104px;height:104px;transform:translate(-50%,-50%);z-index:3;filter:drop-shadow(0 0 14px rgba(111,227,255,.35))}
+  .envf-foot{position:absolute;left:34px;right:30px;bottom:24px;z-index:2;display:flex;justify-content:space-between;align-items:center;font:500 8.5px/1 var(--mono);letter-spacing:.17em;color:#7E9BB0}
+  .envf-foot b{color:#CFE6F2;font-weight:500;letter-spacing:.1em}
+  .brk{position:absolute;z-index:4;width:16px;height:16px;border:0 solid rgba(155,235,255,.85);pointer-events:none}
+  .brk.tl{left:-10px;top:-10px;border-left-width:1px;border-top-width:1px}
+  .brk.tr{right:-10px;top:-10px;border-right-width:1px;border-top-width:1px}
+  .brk.bl{left:-10px;bottom:-10px;border-left-width:1px;border-bottom-width:1px}
+  .brk.br{right:-10px;bottom:-10px;border-right-width:1px;border-bottom-width:1px}
+
+  /* side notes panel */
+  .side-panel{border:1px solid var(--line);border-radius:12px;padding:24px 24px 22px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));display:flex;flex-direction:column;gap:18px}
+  .dir-future .side-panel{border-color:rgba(111,227,255,.16)}
+  .side-panel h3{margin:0 0 8px;font:600 19px/1.4 var(--sf);letter-spacing:.05em;color:#F0F8FD}
+  .side-panel p{margin:0;font-size:13px;line-height:1.95;color:#A9BFCD}
+  .side-panel p b{color:#E4F1F9;font-weight:500}
+  .kv{display:grid;grid-template-columns:76px 1fr;gap:10px 14px;font-size:12.5px;line-height:1.75}
+  .kv dt{color:var(--cyan);font:500 9.5px/1.9 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+  .kv dd{margin:0;color:#B9CDDA}
+  .pal{display:flex;gap:8px}
+  .pal .c{flex:1;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:rgba(255,255,255,.02)}
+  .pal .c i{display:block;height:38px}
+  .pal .c b{display:block;font:500 10.5px/1.5 var(--sans);color:#E8E2D4;padding:6px 8px 0}
+  .pal .c code{display:block;font:500 8.5px/1.5 var(--mono);color:#8D98A6;padding:0 8px 7px}
+  .type-sample{display:flex;align-items:baseline;justify-content:space-between;border-top:1px dashed rgba(255,255,255,.10);padding-top:12px;color:#C8D8E4;font-size:11.5px;line-height:1.7}
+  .type-sample b{font:600 20px/1.2 var(--sf);letter-spacing:.06em;color:#EFF8FE}
+  .type-sample code{font:500 9px/1 var(--mono);color:#7E9BB0;letter-spacing:.08em}
+
+  /* storyboard (shared) */
+  .board-head{display:flex;justify-content:space-between;align-items:baseline;margin:34px 2px 14px}
+  .board-head h3{font:600 17px/1.4 var(--sf);letter-spacing:.06em;margin:0;color:#EDF5FB}
+  .board-head span{font:500 10px/1 var(--mono);letter-spacing:.14em;color:var(--mist)}
+  .board-f{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .frame-f{position:relative;height:236px;border-radius:10px;overflow:hidden;border:1px solid rgba(111,227,255,.14);
+    background:radial-gradient(300px 190px at 50% 48%,rgba(111,227,255,.10),transparent 68%),linear-gradient(160deg,#0A141F,#05090F);
+    display:flex;align-items:center;justify-content:center}
+  .frame-f .tick{position:absolute;left:14px;top:12px;font:500 9.5px/1 var(--mono);letter-spacing:.14em;color:var(--cyan)}
+  .frame-f .fno{position:absolute;right:14px;top:11px;font:500 9.5px/1 var(--mono);color:rgba(255,255,255,.25)}
+  .frame-f .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 12px;background:linear-gradient(180deg,transparent,rgba(4,8,12,.9) 62%);text-align:center;font-size:11.5px;line-height:1.6;color:#A9BFCE}
+  .frame-f .cap b{display:block;color:#ECF6FC;font-weight:500;font-size:12.5px;margin-bottom:1px}
+  .frame-f .dim{transform-origin:center;pointer-events:none}
+  .ff1 .pulse{position:absolute;left:50%;top:47%;width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#E6FBFF 0 22%,rgba(111,227,255,.8) 38%,transparent 68%);box-shadow:0 0 22px 6px rgba(111,227,255,.55)}
+  .ff1 .ring{position:absolute;left:50%;top:47%;width:110px;height:110px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(111,227,255,.24)}
+  .ff1 .ring.r2{width:190px;height:190px;border-color:rgba(111,227,255,.12)}
+  .ff1 .streak{position:absolute;left:50%;top:54%;width:2px;height:90px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(155,235,255,.75),transparent);filter:blur(.6px)}
+  .ff2 .dim{transform:scale(.36) perspective(680px) rotateX(32deg) rotateZ(-4deg)}
+  .ff3 .dim{transform:scale(.52)}
+  .ff4 .lf-frame{width:300px;transform:scale(.63);transform-origin:center}
+  .ff4 .lf-frame .letter-f{padding:26px 28px 22px}
+  .ff4 .lf-frame .lat-title{font-size:19px;margin-bottom:8px}
+  .ff4 .lf-frame .lat-body{font-size:10px;line-height:1.8}
+  .ff4 .lf-frame .l-foot,.ff4 .lf-frame .lat-sign{display:none}
+  .ff4 .lf-frame .l-top{margin-bottom:10px}
+  .ff4 .click{position:absolute;right:16px;bottom:58px;width:32px;height:32px;border-radius:50%;border:1px dashed rgba(155,235,255,.65);display:flex;align-items:center;justify-content:center;font:500 10px/1 var(--mono);color:#E9F8FF;background:rgba(4,10,16,.5);z-index:3}
+
+  /* future open view */
+  .open-f{display:grid;grid-template-columns:1.02fr .98fr;gap:24px;align-items:center;margin-top:30px}
+  .scene-fe{position:relative;border-radius:12px;padding:50px 36px;overflow:hidden;display:flex;justify-content:center;
+    background:radial-gradient(520px 320px at 50% 46%,rgba(111,227,255,.11),transparent 66%),linear-gradient(158deg,#0A141F,#05090F 70%);
+    box-shadow:inset 0 0 0 1px rgba(111,227,255,.14)}
+  .scene-fe::before{content:"";position:absolute;inset:0;opacity:.5;background-image:radial-gradient(1px 1px at 18% 24%,#D8F4FF 60%,transparent 61%),radial-gradient(1px 1px at 78% 16%,#9BD9F2 60%,transparent 61%),radial-gradient(1.2px 1.2px at 62% 82%,#D8F4FF 60%,transparent 61%),radial-gradient(1px 1px at 28% 70%,#8FD0EA 60%,transparent 61%);background-size:320px 280px,380px 320px,340px 300px,300px 260px}
+  .lf-frame{position:relative;z-index:1;width:520px;padding:1.5px;clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);
+    background:linear-gradient(150deg, rgba(139,235,255,.85), rgba(111,227,255,.18) 38%, rgba(111,227,255,.08) 64%, rgba(255,179,92,.5) 100%);
+    filter:drop-shadow(0 0 34px rgba(111,227,255,.20)) drop-shadow(0 34px 36px rgba(0,0,0,.7))}
+  .letter-f{position:relative;padding:32px 40px 26px;overflow:hidden;color:#DCEAF4;font-family:var(--sf);
+    clip-path:polygon(17px 0,calc(100% - 17px) 0,100% 17px,100% calc(100% - 17px),calc(100% - 17px) 100%,17px 100%,0 calc(100% - 17px),0 17px);
+    background:linear-gradient(155deg,rgba(21,39,55,.97) 0%,rgba(7,14,22,.99) 58%,rgba(10,20,31,.99) 100%)}
+  .letter-f::before{content:"";position:absolute;inset:0;opacity:.26;pointer-events:none;background-image:linear-gradient(rgba(111,227,255,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(111,227,255,.15) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:radial-gradient(closest-side at 60% 40%,#000,transparent 90%);mask-image:radial-gradient(closest-side at 60% 40%,#000,transparent 90%)}
+  .letter-f::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,transparent 55%,rgba(190,240,255,.07) 65%,transparent 74%)}
+  .letter-f > *{position:relative;z-index:1}
+  .l-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font:500 9px/1.4 var(--mono);letter-spacing:.17em;color:#7E9BB0}
+  .l-top .sig{display:flex;align-items:center;gap:8px;color:var(--cyan-soft)}
+  .l-top .sig i{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px rgba(111,227,255,.9)}
+  .lat-title{margin:0 0 12px;font:600 27px/1.35 var(--sf);letter-spacing:.03em;color:#F2FAFF}
+  .lat-rule{width:46px;height:2px;margin-bottom:14px;background:linear-gradient(90deg,var(--cyan) 0 72%,var(--amber) 72% 100%)}
+  .lat-meta{display:flex;gap:18px;margin-bottom:18px;font:500 9.5px/1.5 var(--mono);letter-spacing:.1em;color:#7E9BB0}
+  .lat-meta b{color:#D7E8F3;font-weight:500;letter-spacing:.06em;margin-left:5px}
+  .lat-body{font-size:14.5px;line-height:1.95;color:#C2D5E3;letter-spacing:.01em}
+  .lat-body p{margin:0 0 11px}
+  .lat-sign{margin-top:18px;display:flex;justify-content:space-between;align-items:center}
+  .lat-sign .name{font:600 15px/1 var(--sf);letter-spacing:.1em;color:#E7F4FC}
+  .lat-sign svg{width:36px;height:36px;opacity:.9}
+  .l-foot{margin-top:20px;padding-top:13px;border-top:1px solid rgba(111,227,255,.14);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#7E9BB0}
+  .lf-btn{appearance:none;border:1px solid rgba(111,227,255,.6);background:rgba(111,227,255,.07);color:#DDF6FF;border-radius:2px;padding:7px 18px;font:500 11.5px/1 var(--sf);letter-spacing:.14em}
+  .notes-f h3{font:600 21px/1.4 var(--sf);letter-spacing:.05em;margin:0 0 10px;color:#F0F8FD}
+  .notes-f > p{font-size:13px;line-height:1.95;color:#A9BFCD;margin:0 0 18px;max-width:460px}
+  .anno-list{list-style:none;margin:0;padding:0;border-top:1px solid rgba(111,227,255,.14)}
+  .anno-list li{display:grid;grid-template-columns:74px 1fr;gap:14px;padding:11px 0;border-bottom:1px solid rgba(111,227,255,.11);font-size:12.5px;line-height:1.75;color:#B5C9D7}
+  .anno-list li b{font:500 9.5px/1.9 var(--mono);letter-spacing:.12em;color:var(--cyan);text-transform:uppercase}
+  .anno-list code{font:500 11px/1 var(--mono);color:#CFEAF5;background:rgba(111,227,255,.10);padding:2px 5px;border-radius:2px}
+
+  /* ============ RELIC shared ============ */
+  .relic-block{border:1px solid var(--line-warm);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.008));padding:26px 26px 24px;margin-top:22px}
+  .relic-block:first-of-type{margin-top:0}
+  .rb-head{display:flex;justify-content:space-between;align-items:baseline;gap:20px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line-warm)}
+  .rb-head h3{margin:0;font:700 22px/1.3 var(--serif);letter-spacing:.05em;color:#F1E9D8}
+  .rb-head h3 code{font:500 10px/1 var(--mono);letter-spacing:.1em;color:var(--brass);margin-left:10px;vertical-align:3px}
+  .rb-head p{margin:0;font-size:12.5px;line-height:1.7;color:#A79E8E;text-align:right;max-width:460px}
+  .relic-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch}
+  .scene-relic{position:relative;border-radius:10px;min-height:470px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+    background:radial-gradient(420px 300px at 50% 48%,rgba(255,228,180,.12),transparent 66%),linear-gradient(158deg,#241D16 0%,#15110D 60%,#0E0B09 100%);
+    box-shadow:inset 0 0 0 1px rgba(236,213,174,.12)}
+  .scene-relic::before{content:"";position:absolute;inset:0;opacity:.3;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+  .scene-relic .caption{position:absolute;left:16px;bottom:13px;font:500 9.5px/1.7 var(--mono);letter-spacing:.1em;color:rgba(233,220,196,.5)}
+  .scene-relic .caption b{display:block;font:500 12px/1.5 var(--sans);letter-spacing:.02em;color:rgba(242,233,214,.85)}
+  .scene-relic .envh{transform:translateY(-16px) scale(.86)}
+  .scene-relic > .frame-han{transform:scale(.95)}
+  .relic-notes{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;margin-top:18px;align-items:start}
+  .relic-notes p{margin:0;font-size:12.5px;line-height:1.95;color:#B0A695}
+  .relic-notes p b{color:#EFE6D4;font-weight:500}
+  .relic-notes .pal .c{border-color:var(--line-warm)}
+  .relic-notes .pal .c b{color:#EDE5D4}
+  .relic-notes .pal .c code{color:#948A78}
+  .subtle-line{height:1px;background:var(--line-warm);margin:12px 0 10px}
+  .relic-notes .small{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;line-height:1.8;color:#948A78}
+  .relic-notes .small b{color:#D8CDB8;font-weight:500}
+
+  /* ---- medieval envelope (reuses envelope base) ---- */
+  .envelope{position:relative;width:460px;height:300px;border-radius:7px;filter:drop-shadow(0 34px 28px rgba(0,0,0,.55)) drop-shadow(0 10px 8px rgba(0,0,0,.34));color:var(--e-ink)}
+  .envelope.theme-parchment{
+    --e-paper-1:#F0E2C6; --e-paper-2:#E3CFA9; --e-paper-3:#CDB186;
+    --e-flap-1:rgba(255,255,255,.42); --e-flap-2:rgba(96,60,24,.26);
+    --e-edge:rgba(84,52,22,.42); --e-ink:#2C2118; --e-ink-soft:rgba(44,33,24,.58);
+    --e-seal:#7A161A; --e-seal-hi:#C4574B; --e-seal-deep:#40090C; --e-seal-ink:#F2D8BF;
+    --e-stamp:#F7EEDC; --e-stamp-ink:#6E1418;
+  }
+  .env-body{position:absolute;inset:0;border-radius:7px;overflow:hidden;background:linear-gradient(152deg,var(--e-paper-1) 0%,var(--e-paper-2) 58%,var(--e-paper-3) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.2), inset 0 0 0 1px rgba(70,45,15,.16)}
+  .env-body::before{content:"";position:absolute;inset:0;opacity:.48;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E")}
+  .env-body::after{content:"";position:absolute;inset:11px;border-radius:3px;border:1px solid var(--e-edge);opacity:.32;pointer-events:none}
+  .env-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .env-sender{position:absolute;left:31px;top:24px;color:var(--e-ink);line-height:1.05}
+  .env-sender small{display:block;font:500 8.5px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;opacity:.5;margin-bottom:5px}
+  .env-sender span{font:400 26px/1 var(--hand);letter-spacing:.04em}
+  .env-to{position:absolute;left:32px;bottom:26px;color:var(--e-ink);font:400 21px/1 var(--hand);letter-spacing:.05em;opacity:.9}
+  .env-to small{font:500 8.5px/1 var(--mono);letter-spacing:.2em;opacity:.5;margin-right:8px;vertical-align:2px}
+  .env-stamp{position:absolute;right:26px;top:22px;width:68px;height:82px;background:var(--e-stamp);border-radius:2px;padding:5px;box-shadow:0 2px 5px rgba(0,0,0,.28), 0 0 0 1px rgba(0,0,0,.08);transform:rotate(2.2deg);color:var(--e-stamp-ink)}
+  .env-stamp .in{height:100%;border:1.4px solid currentColor;border-radius:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .env-stamp .ico{font-size:24px;line-height:1}
+  .env-stamp .val{font:600 7.5px/1 var(--mono);letter-spacing:.1em;opacity:.85;white-space:nowrap}
+  .env-postmark{position:absolute;right:88px;top:34px;width:86px;height:86px;opacity:.5;color:var(--e-ink);transform:rotate(-11deg)}
+  .env-ribbon{display:none;position:absolute;left:50%;top:55%;width:17px;height:78px;background:linear-gradient(90deg,#5E1216,#8F2327 42%,#4A0C0F);z-index:1;box-shadow:0 4px 6px rgba(0,0,0,.38);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}
+  .env-ribbon.r1{transform:translateX(-50%) rotate(15deg);transform-origin:top center}
+  .env-ribbon.r2{transform:translateX(-50%) rotate(-15deg);transform-origin:top center}
+  .theme-parchment .env-ribbon{display:block}
+  .env-seal{position:absolute;left:50%;top:58%;width:86px;height:86px;transform:translate(-50%,-50%);border-radius:47% 53% 50% 50% / 52% 48% 52% 48%;z-index:2;
+    background:radial-gradient(circle at 34% 28%,var(--e-seal-hi) 0%,var(--e-seal) 42%,var(--e-seal-deep) 100%);
+    box-shadow:0 8px 12px rgba(0,0,0,.4), 0 2px 3px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.28), inset 0 -4px 6px rgba(0,0,0,.38);
+    display:flex;align-items:center;justify-content:center}
+  .env-seal::before{content:"";position:absolute;inset:8px;border-radius:50%;border:1.5px solid var(--e-seal-ink);opacity:.42;box-shadow:inset 0 1px 1px rgba(0,0,0,.35)}
+  .env-seal::after{content:"";position:absolute;left:18%;top:12%;width:32%;height:16%;border-radius:50%;background:rgba(255,255,255,.35);filter:blur(4px);transform:rotate(-28deg)}
+  .env-seal span{position:relative;z-index:1;font:700 31px/1 var(--serif);color:var(--e-seal-ink);opacity:.92;text-shadow:0 1px 0 rgba(255,255,255,.2), 0 -1px 1px rgba(0,0,0,.55)}
+
+  /* ---- medieval letter ---- */
+  .letter-md{position:relative;width:500px;padding:36px 40px 28px;color:#2B2118;border-radius:2px;overflow:hidden;
+    background:linear-gradient(168deg,#F6ECDA 0%,#EADBBC 60%,#DFCBA5 100%);
+    box-shadow:0 40px 70px -28px rgba(0,0,0,.8), 0 12px 24px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.55)}
+  .letter-md::before{content:"";position:absolute;inset:0;opacity:.45;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E")}
+  .letter-md > *{position:relative;z-index:1}
+  .med-rule{position:absolute;inset:12px;border:1px solid rgba(110,30,24,.34);pointer-events:none;z-index:1}
+  .med-rule::before{content:"❦";position:absolute;right:9px;top:-9px;background:#EBDDC0;padding:0 6px;font-size:13px;color:rgba(110,30,24,.62)}
+  .med-rule::after{content:"❦";position:absolute;left:9px;bottom:-10px;background:#E0CCA6;padding:0 6px;font-size:13px;color:rgba(110,30,24,.62);transform:rotate(180deg)}
+  .l-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .l-mark{display:flex;align-items:center;gap:9px;font:600 9.5px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:#7A161A}
+  .l-mark .ico{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#C4574B,#7A161A 52%,#40090C);color:#F2D8BF;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 4px rgba(0,0,0,.28), inset 0 1px 1px rgba(255,255,255,.28)}
+  .l-time{font:500 9.5px/1 var(--mono);letter-spacing:.12em;color:#7B6A54}
+  .l-title{font:700 28px/1.34 var(--serif);letter-spacing:.02em;margin:0 0 12px;color:#241C15}
+  .l-rule{width:36px;height:2px;background:#7A161A;margin:0 0 12px}
+  .l-meta{font-size:12px;color:#786650;margin-bottom:16px;display:flex;gap:9px;align-items:center}
+  .l-meta b{color:#2D241B;font-weight:500}
+  .l-meta i{display:inline-block;width:3px;height:3px;border-radius:50%;background:#AE9C82}
+  .l-body{font-size:14.5px;line-height:1.95;color:#30261D;letter-spacing:.01em}
+  .l-body p{margin:0 0 10px}
+  .l-body p.dropcap::first-letter{font:700 40px/0.95 var(--serif);float:left;color:#7A161A;margin:4px 8px 0 0}
+  .l-sign{margin-top:16px;display:flex;justify-content:space-between;align-items:flex-end}
+  .l-sign .name{font:400 24px/1 var(--hand);color:#2A2119;transform:rotate(-3deg)}
+  .l-sign .seal-s{width:38px;height:38px;border-radius:47% 53% 50% 50% / 52% 48% 52% 48%;background:radial-gradient(circle at 34% 28%,#C4574B,#7A161A 48%,#40090C);opacity:.9;display:flex;align-items:center;justify-content:center;color:#F2D8BF;font:700 14px/1 var(--serif);box-shadow:0 3px 6px rgba(0,0,0,.28), inset 0 1px 1px rgba(255,255,255,.25)}
+  .l-foot{margin-top:20px;padding-top:12px;border-top:1px solid rgba(70,45,20,.16);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#85735C}
+  .med-btn{appearance:none;border:1px solid rgba(44,33,24,.55);background:transparent;color:#2C2118;border-radius:999px;padding:6px 16px;font:500 11.5px/1 var(--sans);letter-spacing:.06em}
+
+  /* ---- Chinese ancient envelope ---- */
+  .envh{position:relative;width:350px;height:452px;border-radius:3px;filter:drop-shadow(0 30px 28px rgba(0,0,0,.55)) drop-shadow(0 8px 8px rgba(0,0,0,.4));font-family:var(--hand);color:#2A221B}
+  .envh-body{position:absolute;inset:0;border-radius:3px;overflow:hidden;background:linear-gradient(158deg,#F5EDDB 0%,#EEE2C8 55%,#E3D3B4 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 1px rgba(80,45,20,.16)}
+  .envh-body::before{content:"";position:absolute;inset:0;opacity:.42;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E")}
+  .eh-frame{position:absolute;inset:15px;border:1.5px solid rgba(158,43,37,.62);pointer-events:none;z-index:2}
+  .eh-frame::before{content:"";position:absolute;inset:3px;border:.5px solid rgba(158,43,37,.4)}
+  .eh-feather{position:absolute;left:36px;top:46px;width:92px;height:150px;z-index:1;transform:rotate(-18deg);opacity:.92}
+  .eh-to{position:absolute;right:46px;top:56px;z-index:2;writing-mode:vertical-rl;font:400 34px/1.38 var(--hand);letter-spacing:.16em;color:#29211A}
+  .eh-from{position:absolute;left:48px;top:214px;z-index:2;writing-mode:vertical-rl;font:400 20px/1.3 var(--hand);letter-spacing:.12em;color:#4A3A2A}
+  .eh-from small{font:500 9px/1 var(--mono);letter-spacing:.16em;color:rgba(74,58,42,.55);margin-top:10px;font-family:var(--mono)}
+  .eh-seal{position:absolute;left:43px;bottom:38px;width:62px;height:62px;z-index:2;background:#B23A2A;color:#F7EEDC;display:flex;align-items:center;justify-content:center;font:700 34px/1 var(--serif);border-radius:5px;transform:rotate(-3.5deg);box-shadow:inset 0 0 0 2px rgba(255,255,255,.26), 0 3px 6px rgba(0,0,0,.26)}
+  .eh-seal::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 30%,rgba(255,255,255,.18),transparent 40%),radial-gradient(circle at 75% 80%,rgba(60,10,10,.25),transparent 45%);border-radius:4px}
+  .eh-seal span{position:relative;z-index:1;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+  .eh-topmark{position:absolute;left:50%;top:24px;transform:translateX(-50%);font:500 9px/1 var(--mono);letter-spacing:.28em;color:rgba(120,72,48,.52);z-index:2}
+
+  /* ---- Chinese ancient letter (vertical) ---- */
+  .frame-han{position:relative;width:500px;padding:1px;background:linear-gradient(160deg,rgba(178,58,42,.38),rgba(120,72,48,.18) 50%,rgba(64,91,88,.35));border-radius:3px;filter:drop-shadow(0 34px 34px rgba(0,0,0,.62)) drop-shadow(0 8px 10px rgba(0,0,0,.4))}
+  .letter-han{position:relative;width:498px;padding:20px 28px 18px;border-radius:2px;overflow:hidden;color:#26231F;background:linear-gradient(166deg,#F7F0E0 0%,#F1E7D2 58%,#E8DABE 100%)}
+  .letter-han::before{content:"";position:absolute;inset:0;opacity:.4;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E")}
+  .letter-han::after{content:"";position:absolute;inset:11px;border:1px solid rgba(178,58,42,.34);pointer-events:none}
+  .letter-han > *{position:relative;z-index:1}
+  .lh-top{display:flex;justify-content:space-between;align-items:center;padding:0 4px 12px;margin-bottom:12px;border-bottom:1px solid rgba(178,58,42,.24);font:500 9.5px/1 var(--mono);letter-spacing:.16em;color:#8A755C}
+  .lh-top b{color:#9E2B25;font-weight:500;letter-spacing:.2em}
+  .lh-area{writing-mode:vertical-rl; height:350px; padding:4px 8px 0}
+  .lh-area h3{display:block;margin:0 0 0 20px;font:700 27px/1.5 var(--serif);letter-spacing:.1em;color:#211D18;white-space:nowrap}
+  .lh-area p{display:block;margin:0 0 0 20px;font:400 15px/1.9 var(--serif);letter-spacing:.09em;color:#2C2720}
+  .lh-area p.sign{font:400 21px/1.6 var(--hand);letter-spacing:.14em;color:#3A2F24;padding-top:34px}
+  .lh-seal{position:absolute;left:28px;bottom:62px;width:54px;height:54px;background:#B23A2A;color:#F7EEDC;display:flex;align-items:center;justify-content:center;font:700 29px/1 var(--serif);border-radius:4px;transform:rotate(-4deg);opacity:.92;mix-blend-mode:multiply;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);z-index:3}
+  .lh-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:10px 4px 0;border-top:1px solid rgba(178,58,42,.22);font-size:11px;color:#857056}
+  .han-btn{appearance:none;border:1px solid rgba(158,43,37,.6);background:transparent;color:#8E2420;border-radius:2px;padding:6px 14px;font:500 11.5px/1 var(--sans);letter-spacing:.1em}
+
+  /* ============ compare ============ */
+  .compare{margin-top:56px}
+  .sec-head{display:grid;grid-template-columns:72px 1fr auto;align-items:baseline;gap:18px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:24px}
+  .sec-no{font:500 12px/1 var(--mono);letter-spacing:.1em;color:var(--brass)}
+  .sec-head h2{font:700 25px/1.2 var(--serif);letter-spacing:.03em;margin:0;color:#F0E9DA}
+  .sec-head span{font:500 11px/1 var(--mono);letter-spacing:.14em;color:var(--mist);text-transform:uppercase}
+  table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.8}
+  table.cmp th,table.cmp td{padding:13px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  table.cmp thead th{font:600 12px/1.4 var(--sans);letter-spacing:.04em;color:#EFE8D9;background:rgba(255,255,255,.035);border-bottom:1px solid rgba(255,255,255,.16)}
+  table.cmp thead th code{display:block;font:500 9.5px/1.8 var(--mono);color:#8E99A8;letter-spacing:.06em;font-weight:500}
+  table.cmp tbody th{width:106px;font:500 10px/1.8 var(--mono);letter-spacing:.1em;color:#8E99A8;text-transform:uppercase;white-space:nowrap}
+  table.cmp td{color:#C0BAAE}
+  table.cmp td b{color:#EDE7DA;font-weight:500}
+  table.cmp td.f{color:#BFD4E1}
+  table.cmp td.p{color:#D8CCB6}
+  .recommend{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;margin-top:22px}
+  .rec-card{border:1px solid var(--line);border-radius:10px;padding:22px 24px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012))}
+  .rec-card h3{margin:0 0 8px;font:700 18px/1.4 var(--serif);letter-spacing:.04em;color:#F0E9DA}
+  .rec-card p{margin:0 0 10px;font-size:12.5px;line-height:1.95;color:#B6B0A3}
+  .rec-card p:last-child{margin-bottom:0}
+  .rec-card b{color:#ECE5D6;font-weight:500}
+  .rec-card code{font:500 11px/1 var(--mono);color:#E5D2AC;background:rgba(176,138,74,.14);padding:2px 5px;border-radius:3px}
+  .theme-map{display:grid;gap:8px;margin-top:6px}
+  .theme-map .row{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:baseline;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,.2)}
+  .theme-map code{font:500 11px/1 var(--mono);letter-spacing:.04em;color:#EAD9B6;background:transparent;padding:0}
+  .theme-map span{font-size:11.5px;line-height:1.65;color:#A9A395}
+  .yes{color:#8FE0B4} .no{color:#E58C85}
+  footer{margin-top:64px;border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;gap:24px;font:500 10.5px/1.8 var(--mono);letter-spacing:.08em;color:#7E8794}
+  footer b{color:#D9D1C0;font-weight:500}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="flapGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgba(255,255,255,.52)"/>
+      <stop offset=".55" stop-color="rgba(255,255,255,.08)"/>
+      <stop offset="1" stop-color="rgba(90,58,22,.22)"/>
+    </linearGradient>
+    <linearGradient id="flapGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgba(111,227,255,.28)"/>
+      <stop offset="1" stop-color="rgba(111,227,255,.02)"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    <radialGradient id="ringGrad" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#C9F4FF"/><stop offset=".55" stop-color="#5CC6E2"/><stop offset="1" stop-color="#2A7C96"/></radialGradient>
+  </defs>
+</svg>
+
+<div class="page">
+  <header class="masthead">
+    <div class="mast-strip">
+      <span><b>ENVELOPE</b> &nbsp;/&nbsp; 信封 &nbsp;·&nbsp; 视觉风格板 REV.02</span>
+      <span>macOS 状态栏 · TCP 收听 &nbsp;·&nbsp; 2026.12.25</span>
+    </div>
+    <div class="mast-title">
+      <h1>两种来处，<br>一封<em>信</em><i>。</i></h1>
+      <div class="mast-note">
+        <span class="stamp-mini">STYLE TILE · REV.02 · 2 DIRECTIONS</span><br>
+        <strong>同一个协议，同一套拆信动作。</strong>这次给出两个大方向：<strong>科技未来</strong>的光讯，和<strong>复古</strong>的尺素（欧洲中世纪 / 中国古代飞鸽传书各一套皮）。先看方向，再定做哪套。
+      </div>
+    </div>
+  </header>
+
+  <div class="intro">
+    <div><b>不变的骨架</b>顶部状态栏常驻 · 暂停接收 / 免打扰 · TCP 一行一条 JSON · 点开拆信、点空白收起。</div>
+    <div><b>变化的是皮</b>信封材质、封缄方式、信纸版式、字体与动效气质——全部由消息里的 <code>theme</code> 决定。</div>
+    <div><b>要老板拍板</b>两个方向选一个，还是两套都内置？默认主题用哪套？确认后进入 Rust 实现。</div>
+  </div>
+
+  <!-- ================= DIRECTION A: FUTURE ================= -->
+  <section class="dir dir-future" id="signal">
+    <div class="dir-head">
+      <div>
+        <div class="dir-eyebrow">Direction A &nbsp;/&nbsp; 科技感 · 未来感</div>
+        <h2>光讯 SIGNAL</h2>
+        <p>它不像信，像一条从深空抵达的加密传讯：没有纸，只有冷光勾勒的玻璃壳体、信号锁环和一行行等宽注记。落到屏幕上时先是一束光，然后凝成一封信。材质是黑的、光的、精确的；读它像读一块悬浮在桌面上的终端。</p>
+      </div>
+      <div class="dir-badge"><b>THEME · signal</b>深空 / 光学 / 仪器界面</div>
+    </div>
+
+    <div class="fh-grid">
+      <div class="scene-future">
+        <div class="hud tl">RECV // <b>CH · 7420</b><br>SIGNAL LOCKED</div>
+        <div class="hud tr">ENVELOPE OS · 2026<br>ORBIT 09:30</div>
+        <div class="hud bl"><b>●</b> INCOMING TRANSMISSION</div>
+        <div class="anno">落定后是<b>合着的</b>：<br>寄信人、图标徽章、时间、<br>信号锁环；标题与正文在壳内。</div>
+        <div class="envf-float">
+          <div class="envf-wrap">
+            <div class="envf-aura"></div>
+            <div class="brk tl"></div><div class="brk tr"></div><div class="brk bl"></div><div class="brk br"></div>
+            <div class="envf-shell"><div class="envf-body">
+              <svg class="envf-svg" viewBox="0 0 460 300" preserveAspectRatio="none">
+                <path d="M22 2 L230 158 L438 2 Z" fill="url(#flapGlow)"/>
+                <path d="M22 2 L230 158 L438 2" fill="none" stroke="#9BEBFF" stroke-width="1.2" opacity=".85"/>
+                <path d="M2 278 L230 158 L458 278" fill="none" stroke="rgba(111,227,255,.22)" stroke-width="1"/>
+                <path d="M2 272 L230 152 L458 272" fill="none" stroke="rgba(111,227,255,.08)" stroke-width="1"/>
+                <g stroke="rgba(111,227,255,.35)" stroke-width="1">
+                  <path d="M230 18 V34"/><path d="M230 266 V282"/><path d="M18 150 H34"/><path d="M426 150 H442"/>
+                </g>
+              </svg>
+              <div class="envf-from"><small>FROM // 寄信人</small><span>小秘书</span><i></i></div>
+              <div class="envf-stamp"><span class="ico">✦</span><span class="val">TX · 01</span></div>
+              <div class="envf-sigil">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="55" fill="none" stroke="rgba(111,227,255,.30)" stroke-width="1" stroke-dasharray="2 6"/>
+                  <circle cx="60" cy="60" r="45" fill="rgba(6,15,24,.86)" stroke="url(#ringGrad)" stroke-width="1.5"/>
+                  <circle cx="60" cy="60" r="37" fill="none" stroke="rgba(111,227,255,.22)" stroke-width="1"/>
+                  <circle cx="60" cy="15" r="2.2" fill="#FFB35C"/><circle cx="60" cy="105" r="2.2" fill="#FFB35C"/>
+                  <circle cx="15" cy="60" r="2" fill="rgba(155,235,255,.8)"/><circle cx="105" cy="60" r="2" fill="rgba(155,235,255,.8)"/>
+                  <rect x="43" y="43" width="34" height="34" rx="3" transform="rotate(45 60 60)" fill="rgba(111,227,255,.09)" stroke="#8BE9FF" stroke-width="1.2"/>
+                  <text x="60" y="67" text-anchor="middle" font-family="Songti SC,serif" font-size="20" fill="#DDF7FF">信</text>
+                </svg>
+              </div>
+              <div class="envf-foot"><span>TO // 致 <b>老板</b></span><span>CH 7420 · 09:30</span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-panel">
+        <div>
+          <h3>不装成纸，装成一段光</h3>
+          <p>科技方向最怕做成「霓虹赛博」：紫粉渐变、故障字、满屏发光。这套选了<b>仪器界面</b>的克制：深空黑、信号青一根细线、一点琥珀做警示，全部信息用等宽字与刻度说话。它像飞船收到的电报，而不是游戏弹窗。</p>
+        </div>
+        <div class="pal">
+          <div class="c"><i style="background:#05090F"></i><b>深空黑</b><code>#05090F</code></div>
+          <div class="c"><i style="background:#0E1A26"></i><b>舱蓝</b><code>#0E1A26</code></div>
+          <div class="c"><i style="background:#6FE3FF"></i><b>信号青</b><code>#6FE3FF</code></div>
+          <div class="c"><i style="background:#FFB35C"></i><b>琥珀</b><code>#FFB35C</code></div>
+          <div class="c"><i style="background:#E9F3FA"></i><b>冷白</b><code>#E9F3FA</code></div>
+        </div>
+        <dl class="kv">
+          <dt>外壳</dt><dd>切角玻璃板，1px 青色渐变描边 + 内部坐标网格；四角 HUD 挂角在壳外 10px</dd>
+          <dt>封缄</dt><dd>信号锁环：虚线外轨 + 实线内环 + 琥珀刻度；拆信时锁环解锁、扫描线展开</dd>
+          <dt>字体</dt><dd>标题苹方 / SF Pro 600，正文 15pt/1.95；标签与时间用 SF Mono 大字距</dd>
+          <dt>信纸</dt><dd>不是纸：同一块深色玻璃变成阅读卡，冷白正文 + 青色短线 + 琥珀尾点</dd>
+        </dl>
+        <div class="type-sample"><b>今晚 8 点发布窗口已确认</b><code>SF PRO 600 · 27PT</code></div>
+      </div>
+    </div>
+
+    <div class="board-head"><h3>动效分镜 · 光点 → 凝成信封 → 锁环落定 → 解锁展开</h3><span>4 CUTS · 1.6S + CLICK</span></div>
+    <div class="board-f">
+      <div class="frame-f ff1">
+        <span class="tick">00.00s</span><span class="fno">01</span>
+        <div class="ring r2"></div><div class="ring"></div><div class="streak"></div><div class="pulse"></div>
+        <div class="cap"><b>信号出现</b>一个亮点，两圈脉冲向外散开</div>
+      </div>
+      <div class="frame-f ff2">
+        <span class="tick">00.50s</span><span class="fno">02</span>
+        <div class="dim">
+          <div class="envf-wrap">
+            <div class="envf-shell"><div class="envf-body">
+              <svg class="envf-svg" viewBox="0 0 460 300"><path d="M22 2 L230 158 L438 2" fill="none" stroke="#9BEBFF" stroke-width="1.4" opacity=".8"/><path d="M2 278 L230 158 L458 278" fill="none" stroke="rgba(111,227,255,.3)"/></svg>
+              <div class="envf-sigil"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="45" fill="rgba(6,15,24,.86)" stroke="url(#ringGrad)" stroke-width="1.5"/><rect x="43" y="43" width="34" height="34" rx="3" transform="rotate(45 60 60)" fill="rgba(111,227,255,.09)" stroke="#8BE9FF" stroke-width="1.2"/><text x="60" y="67" text-anchor="middle" font-family="Songti SC,serif" font-size="20" fill="#DDF7FF">信</text></svg></div>
+            </div></div>
+          </div>
+        </div>
+        <div class="cap"><b>飞近、解算</b>光束收拢成壳体，微仰着放大</div>
+      </div>
+      <div class="frame-f ff3">
+        <span class="tick">01.20s</span><span class="fno">03</span>
+        <div class="dim">
+          <div class="envf-wrap">
+            <div class="envf-aura"></div>
+            <div class="envf-shell"><div class="envf-body">
+              <svg class="envf-svg" viewBox="0 0 460 300"><path d="M22 2 L230 158 L438 2 Z" fill="url(#flapGlow)"/><path d="M22 2 L230 158 L438 2" fill="none" stroke="#9BEBFF" stroke-width="1.2" opacity=".85"/><path d="M2 278 L230 158 L458 278" fill="none" stroke="rgba(111,227,255,.22)"/></svg>
+              <div class="envf-from"><small>FROM // 寄信人</small><span>小秘书</span><i></i></div>
+              <div class="envf-stamp"><span class="ico">✦</span><span class="val">TX · 01</span></div>
+              <div class="envf-sigil"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="55" fill="none" stroke="rgba(111,227,255,.30)" stroke-width="1" stroke-dasharray="2 6"/><circle cx="60" cy="60" r="45" fill="rgba(6,15,24,.86)" stroke="url(#ringGrad)" stroke-width="1.5"/><circle cx="60" cy="15" r="2.2" fill="#FFB35C"/><circle cx="60" cy="105" r="2.2" fill="#FFB35C"/><rect x="43" y="43" width="34" height="34" rx="3" transform="rotate(45 60 60)" fill="rgba(111,227,255,.09)" stroke="#8BE9FF" stroke-width="1.2"/><text x="60" y="67" text-anchor="middle" font-family="Songti SC,serif" font-size="20" fill="#DDF7FF">信</text></svg></div>
+              <div class="envf-foot"><span>TO // 致 <b>老板</b></span><span>CH 7420 · 09:30</span></div>
+            </div></div>
+          </div>
+        </div>
+        <div class="cap"><b>落定、上锁</b>锁环转停，脉冲收成一道呼吸微光</div>
+      </div>
+      <div class="frame-f ff4">
+        <span class="tick">CLICK</span><span class="fno">04</span>
+        <div class="lf-frame">
+          <div class="letter-f">
+            <div class="l-top"><span class="sig"><i></i>OPENED // 已解密</span><span>2026.12.25 · 09:30</span></div>
+            <h4 class="lat-title">今晚 8 点发布窗口已确认</h4>
+            <div class="lat-rule"></div>
+            <div class="lat-meta"><span>FROM<b>小秘书</b></span><span>TO<b>老板</b></span></div>
+            <div class="lat-body"><p>发布窗口定在今晚 20:00，相关同学已同步。回滚脚本与值班表放在同一份文档里。</p></div>
+          </div>
+        </div>
+        <div class="click">✦</div>
+        <div class="cap"><b>点一下 · 解锁</b>锁环旋开，壳盖光束退去，阅读卡展开</div>
+      </div>
+    </div>
+
+    <div class="open-f">
+      <div class="scene-fe">
+        <div class="lf-frame">
+          <div class="letter-f">
+            <div class="l-top"><span class="sig"><i></i>INCOMING TRANSMISSION // 已解密</span><span>2026.12.25 09:30</span></div>
+            <h3 class="lat-title">今晚 8 点发布窗口已确认</h3>
+            <div class="lat-rule"></div>
+            <div class="lat-meta"><span>FROM<b>小秘书</b></span><span>TO<b>老板</b></span><span>CH<b>7420</b></span></div>
+            <div class="lat-body">
+              <p>老板：</p>
+              <p>发布窗口定在今晚 20:00，相关同学已同步。回滚脚本与值班表放在同一份文档里，原定的评审改到明早 10:00，日历已更新，直接确认即可。</p>
+            </div>
+            <div class="lat-sign">
+              <span class="name">—— 小秘书</span>
+              <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="rgba(6,15,24,.7)" stroke="url(#ringGrad)" stroke-width="2"/><rect x="42" y="42" width="36" height="36" rx="3" transform="rotate(45 60 60)" fill="rgba(111,227,255,.1)" stroke="#8BE9FF" stroke-width="1.4"/><text x="60" y="67" text-anchor="middle" font-family="Songti SC,serif" font-size="21" fill="#DDF7FF">信</text></svg>
+            </div>
+            <div class="l-foot"><span>点击空白处收起 · Esc 也可</span><button class="lf-btn">收起</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="notes-f">
+        <h3>读它，像读一页终端</h3>
+        <p>拆开后的阅读卡沿用玻璃材质与切角，只把亮度提上来：暗底冷白字，长时间阅读不刺眼；标签、时间、通道号全部等宽字，像一封来自飞船的回执。</p>
+        <ul class="anno-list">
+          <li><b>01 顶栏</b><span>「INCOMING TRANSMISSION // 已解密」+ 发送时间；拆封后状态从 SIGNAL LOCKED 变为 DECRYPTED。</span></li>
+          <li><b>02 标题</b><span>苹方 600 · 27pt，来自 <code>title</code>；下方青色短线加琥珀尾点。</span></li>
+          <li><b>03 元信息</b><span><code>FROM</code> / <code>TO</code> / <code>CH</code> 三段等宽标签，对应寄信人、收信人、端口。</span></li>
+          <li><b>04 正文</b><span>苹方 15pt / 行高 1.95，冷灰白；支持换行分段，长内容可滚动。</span></li>
+          <li><b>05 落款</b><span>右侧缩小版信号锁环作为落款章，与信封上的锁环呼应。</span></li>
+          <li><b>06 收起</b><span>点空白、点「收起」或 Esc：卡片合拢为光点，沿原路退回远处。</span></li>
+          <li><b>07 图标</b><span>协议 <code>icon</code> 显示在右上徽章与顶栏；默认 ✦，可用 ⚡ / ✓ / ! 等单字符。</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DIRECTION B: RELIC ================= -->
+  <section class="dir dir-relic" id="relic">
+    <div class="dir-head">
+      <div>
+        <div class="dir-eyebrow">Direction B &nbsp;/&nbsp; 复古感 · 手工与时间</div>
+        <h2>尺素 RELIC</h2>
+        <p>另一头是旧世界：信要经过手、火漆、丝带和邮戳才抵达。复古方向做了两套皮，共用「从远处飞来、落定、点开」的同一套动作：一套是<b>欧洲中世纪</b>的羊皮纸、火漆与丝带；一套是<b>中国古代飞鸽传书</b>的宣纸竖式信封、鸽羽、朱砂印与竖排信笺。</p>
+      </div>
+      <div class="dir-badge"><b>THEME · parchment / feather</b>羊皮纸 · 火漆 &nbsp;/&nbsp; 宣纸 · 飞鸽</div>
+    </div>
+
+    <!-- B1 medieval -->
+    <div class="relic-block">
+      <div class="rb-head">
+        <h3>B1 · 欧洲中世纪<code>THEME · parchment</code></h3>
+        <p>羊皮纸、酒红火漆、丝带与邮戳；拆开后是烫边信笺，首字下沉，落款用火漆滴水印。</p>
+      </div>
+      <div class="relic-grid">
+        <div class="scene-relic">
+          <div class="envelope theme-parchment">
+            <div class="env-body"></div>
+            <svg class="env-svg" viewBox="0 0 460 300" preserveAspectRatio="none">
+              <path d="M0 300 L230 176 L460 300 Z" fill="rgba(70,42,14,.07)"/>
+              <path d="M0 0 H460 L230 176 Z" fill="url(#flapGrad)"/>
+              <g filter="url(#soft)" opacity=".5"><path d="M2 3 H458 L230 180 Z" fill="none" stroke="rgba(70,42,14,.45)" stroke-width="2.4"/></g>
+              <path d="M0 0 H460 L230 176 Z" fill="none" stroke="rgba(70,42,14,.28)" stroke-width="1"/>
+              <path d="M0 300 L230 176 L460 300" fill="none" stroke="rgba(70,42,14,.22)" stroke-width="1"/>
+              <path d="M0 298 L230 174 L460 298" fill="none" stroke="rgba(255,255,255,.36)" stroke-width="1"/>
+            </svg>
+            <div class="env-ribbon r1"></div><div class="env-ribbon r2"></div>
+            <div class="env-sender"><small>寄信人</small><span>小秘书</span></div>
+            <div class="env-stamp"><div class="in"><span class="ico">⚜</span><span class="val">E · 01</span></div></div>
+            <svg class="env-postmark" viewBox="0 0 100 100">
+              <g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="31" stroke-width="1"/><path d="M4 36c10-7 20 7 30 0s20 7 30 0" stroke-width="1.4"/><path d="M4 64c10-7 20 7 30 0s20 7 30 0" stroke-width="1.4"/></g>
+              <text x="50" y="47" text-anchor="middle" font-family="SF Mono,Menlo,monospace" font-size="9" fill="currentColor">2026.12.25</text>
+              <text x="50" y="60" text-anchor="middle" font-family="SF Mono,Menlo,monospace" font-size="8" fill="currentColor">09:30 · 深圳</text>
+            </svg>
+            <div class="env-to"><small>TO</small>致 老板</div>
+            <div class="env-seal"><span>信</span></div>
+          </div>
+          <div class="caption"><b>合着 · 停在屏幕正中</b>羊皮纸 460×300pt · 丝带从火漆下探出</div>
+        </div>
+        <div class="scene-relic">
+          <div class="letter-md">
+            <div class="med-rule"></div>
+            <div class="l-top"><div class="l-mark"><span class="ico">⚜</span><span>羊皮纸 · 已拆封</span></div><span class="l-time">2026.12.25 · 09:30</span></div>
+            <h3 class="l-title">今晚 8 点发布窗口已确认</h3>
+            <div class="l-rule"></div>
+            <div class="l-meta"><b>小秘书</b><i></i><span>致 老板</span></div>
+            <div class="l-body"><p class="dropcap">老板：发布窗口定在今晚 20:00，相关同学已同步。回滚脚本与值班表放在同一份文档里，原定的评审改到明早 10:00，日历已更新，直接确认即可。</p></div>
+            <div class="l-sign"><span class="name">小秘书</span><span class="seal-s">信</span></div>
+            <div class="l-foot"><span>点击空白处收起 · Esc 也可</span><button class="med-btn">收起</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="relic-notes">
+        <div>
+          <p>比 rev.01 的暖纸更旧一点：纸色偏<b>羊皮纸</b>，信封边缘与折痕更深，火漆下加了一对<b>丝带尾巴</b>，邮票换成鸢尾纹章 ⚜。拆开后的信纸用双线细边 + 首字下沉，像一页从旧书里裁下的手抄信。</p>
+          <div class="subtle-line"></div>
+          <div class="small"><span><b>字体</b> 标题宋体 700 / 正文苹方 14.5 / 落款楷体 / 时间等宽</span><span><b>角标</b> ❦ 印刷花饰</span></div>
+        </div>
+        <div class="pal">
+          <div class="c"><i style="background:#F0E2C6"></i><b>羊皮纸</b><code>#F0E2C6</code></div>
+          <div class="c"><i style="background:#E3CFA9"></i><b>旧纸</b><code>#E3CFA9</code></div>
+          <div class="c"><i style="background:#7A161A"></i><b>酒红火漆</b><code>#7A161A</code></div>
+          <div class="c"><i style="background:#2C2118"></i><b>墨</b><code>#2C2118</code></div>
+          <div class="c"><i style="background:#B08A4A"></i><b>旧金</b><code>#B08A4A</code></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- B2 Chinese -->
+    <div class="relic-block">
+      <div class="rb-head">
+        <h3>B2 · 中国古代飞鸽传书<code>THEME · feather</code></h3>
+        <p>竖式宣纸信封、鸽羽、朱砂印；落定后停在正中，点开是竖排信笺，从右往左读。</p>
+      </div>
+      <div class="relic-grid">
+        <div class="scene-relic">
+          <div class="envh">
+            <div class="envh-body">
+              <div class="eh-topmark">尺 素 · 飞 鸽 传 书</div>
+              <div class="eh-frame"></div>
+              <svg class="eh-feather" viewBox="0 0 100 160">
+                <defs>
+                  <linearGradient id="featherG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6F6457"/><stop offset="1" stop-color="#2C2620"/></linearGradient>
+                </defs>
+                <path d="M16 152 C18 112 32 72 72 14 C66 48 60 84 44 116 C34 136 24 146 16 152 Z" fill="url(#featherG)" opacity=".85"/>
+                <path d="M16 152 C24 112 42 70 72 14" fill="none" stroke="#EFE2CA" stroke-width="1.6" opacity=".92"/>
+                <g fill="none" stroke="#2C2620" stroke-width="1" opacity=".5">
+                  <path d="M32 110 C44 106 50 99 55 88"/><path d="M39 92 C51 88 58 80 62 68"/><path d="M47 73 C58 69 64 60 68 48"/><path d="M26 124 C36 124 42 120 47 114"/>
+                </g>
+                <circle cx="72" cy="14" r="2.4" fill="#B23A2A" opacity=".85"/>
+              </svg>
+              <div class="eh-to">致 老板 台启</div>
+              <div class="eh-from">小秘书 缄</div>
+              <div class="eh-seal"><span>信</span></div>
+            </div>
+          </div>
+          <div class="caption"><b>合着 · 竖式宣纸信封</b>350×452pt · 朱砂印「信」封缄</div>
+        </div>
+        <div class="scene-relic">
+          <div class="frame-han">
+            <div class="letter-han">
+              <div class="lh-top"><b>尺素 · 已拆封</b><span>2026.12.25 · 09:30</span></div>
+              <div class="lh-area">
+                <h3>发布之期已定</h3>
+                <p>发布窗口定于今晚八时，诸事已备。回滚之策与值守名录，俱录于此。原定明晨十时之议，日历已改，祈确认。</p>
+                <p class="sign">小秘书 谨启</p>
+              </div>
+              <div class="lh-foot"><span>点击空白处收起 · Esc 也可</span><button class="han-btn">收起</button></div>
+              <div class="lh-seal">信</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="relic-notes">
+        <div>
+          <p>中国的复古不走欧洲火漆，走<b>纸、墨、朱印</b>：竖式信封，右侧写「致 老板 台启」，左侧落「小秘书 缄」，左上斜插一支<b>鸽羽</b>，左下盖朱砂印。拆开后是<b>竖排信笺</b>：标题、正文、落款从右向左成列，朱印压在落款旁，像一封真正的尺素。飞鸽的动效意象：远处一只鸽影掠过，落下一根羽毛，羽毛转成信封。</p>
+          <div class="subtle-line"></div>
+          <div class="small"><span><b>字体</b> 标题宋体 700 / 正文宋体 15 / 落款与信封楷体 / 时间等宽</span><span><b>版式</b> 竖排从右往左，短笺最佳</span></div>
+        </div>
+        <div class="pal">
+          <div class="c"><i style="background:#F1E7D3"></i><b>宣纸白</b><code>#F1E7D3</code></div>
+          <div class="c"><i style="background:#26231F"></i><b>松烟墨</b><code>#26231F</code></div>
+          <div class="c"><i style="background:#B23A2A"></i><b>朱砂</b><code>#B23A2A</code></div>
+          <div class="c"><i style="background:#405B58"></i><b>黛青</b><code>#405B58</code></div>
+          <div class="c"><i style="background:#8C5A3C"></i><b>赭石</b><code>#8C5A3C</code></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COMPARE ================= -->
+  <section class="compare">
+    <div class="sec-head"><span class="sec-no">03</span><h2>三个子风格对照 · 选哪个，还是都留</h2><span>Compare &amp; Decide</span></div>
+    <table class="cmp">
+      <thead>
+        <tr>
+          <th></th>
+          <th>方向 A · 科技未来<code>光讯 SIGNAL · theme: signal</code></th>
+          <th>方向 B1 · 欧洲中世纪<code>羊皮纸 · 火漆 · theme: parchment</code></th>
+          <th>方向 B2 · 中国古代<code>尺素 · 飞鸽传书 · theme: feather</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th>气质</th><td class="f">深空传讯、仪器界面、冷静精确</td><td class="p">手抄信、修道院羊皮纸、旧世界的慢</td><td class="p">宣纸墨香、朱印竖笺、书卷气</td></tr>
+        <tr><th>外壳</th><td class="f">切角玻璃板 + 青色渐变描边 + 坐标网格 + HUD 挂角</td><td class="p">米黄羊皮纸信封，折痕更深，丝带尾巴从火漆下探出</td><td class="p">竖式宣纸信封 350×452，朱线双框，鸽羽斜插，朱砂印</td></tr>
+        <tr><th>封缄</th><td class="f">信号锁环（虚线外轨 / 旋转刻度 / 中心「信」）</td><td class="p">酒红火漆，中心「信」，下压双丝带</td><td class="p">方形朱砂印「信」，压在左下角；中央竖书「致 老板 台启」</td></tr>
+        <tr><th>拆信动作</th><td class="f">锁环解锁 → 壳盖光束退去 → 阅读卡扫描展开</td><td class="p">火漆开封 → 封盖翻起 → 信纸滑出展开</td><td class="p">朱印启封 → 信封展开 → 竖笺自右向左抽读</td></tr>
+        <tr><th>信纸</th><td class="f">深色玻璃阅读卡，冷白正文，青色短线 + 琥珀尾点</td><td class="p">羊皮纸信笺，双线细边 ❦，首字下沉，火漆缩小落款</td><td class="p">竖排宣纸信笺：标题 / 正文 / 落款三列，朱印压款</td></tr>
+        <tr><th>字体</th><td class="f">苹方 / SF Pro 600 + SF Mono 标签</td><td class="p">宋体标题 + 苹方正文 + 楷体落款</td><td class="p">宋体标题与正文 + 楷体信封与落款</td></tr>
+        <tr><th>动效气质</th><td class="f">光点脉冲 → 光束收拢 → 锁环转停；拖尾是光</td><td class="p">火漆信从远处飞来，落地回弹两下；拖尾是影子与纸</td><td class="p">鸽影掠过落下羽毛 → 羽毛化作信封落定；拖尾是墨点与羽</td></tr>
+        <tr><th>最适合</th><td class="f">开发机 / 终端 / 自动化通知；喜欢干净、暗色桌面</td><td class="p">日常通用、正式通知；桌面壁纸偏暖或照片</td><td class="p">个人化、有仪式感的信；喜欢中国风与短笺</td></tr>
+      </tbody>
+    </table>
+
+    <div class="recommend">
+      <div class="rec-card">
+        <h3>建议：三套皮都内置，协议里按 theme 选</h3>
+        <p>协议本来就负责决定「以什么形式展示」，把 <code>theme</code> 从一套扩成三套，成本主要在 CSS 皮肤与一份动效参数，<b>状态栏、TCP、队列、免打扰、点击交互完全共用</b>；发送方想用哪套就发哪个 theme，未传时落到默认主题。</p>
+        <div class="theme-map">
+          <div class="row"><code>"signal"</code><span>科技未来 · 光讯</span></div>
+          <div class="row"><code>"parchment"</code><span>复古 · 欧洲中世纪羊皮纸火漆</span></div>
+          <div class="row"><code>"feather"</code><span>复古 · 中国古代飞鸽传书</span></div>
+        </div>
+      </div>
+      <div class="rec-card">
+        <h3>要老板拍板的三件事</h3>
+        <p><b>① 方向</b>：只做科技未来 / 只做复古（欧洲或中国）/ 两个方向都做。</p>
+        <p><b>② 皮肤范围</b>：若都做，复古的两套子皮（羊皮纸、飞鸽传书）是否都保留？</p>
+        <p><b>③ 默认主题</b>：协议不传 <code>theme</code> 时，用哪一套？我的倾向是 <code>parchment</code>（最通用），或者你指一个。</p>
+        <p>确认后我把选中的皮肤细化成正式风格板并进入 Rust 实现。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span><b>信封 ENVELOPE</b> · 视觉风格板 rev.02 · 两个方向 · 2026-12-25</span>
+    <span>待确认：方向选择 / 子皮保留 / 默认主题 → 确认后进入 Rust 实现</span>
+  </footer>
+</div>
+</body>
+</html>
