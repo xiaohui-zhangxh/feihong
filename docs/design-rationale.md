@@ -52,7 +52,7 @@
 - 老板确认：**三套都内置**；协议不传 `theme` 时默认 `parchment`。
 - 实现：改用 OpenCode 开源的 Rust 原生 UI 框架 **Rune**（pin `dev` rev `fe9b5cfd5409a32d66958d3ecad4645197ae2c75`）直接 GPU 绘制，不再用 WKWebView。状态栏用 Rune `Tray`（macOS `NSStatusItem`），全屏透明 overlay 用 `OverlaySpec` + `OverlayInput::Regions`（仅 `.hit()` 元素接收鼠标，其余穿透），`poll` 手动帧驱动 1.7s 飞入 / 0.8s 拆信 / 0.5s 收起，TCP 用 `std::net` 监听 `127.0.0.1:7420`。
 - 落地对照风格板：三套信封的材质、封缄、图标、字体与拆开后的信纸版式全部按本板实现；飞鸽正文为逐字竖排并从右往左分列（均衡分列，避免孤字列）。
-- 验证截图在 `docs/verification/`，使用说明与协议见 `README.md`。
+- 验证截图在 `docs/verification/`，完整使用说明与协议见 `docs/guide.md`。
 
 ## 6. 品牌：飞鸿（Feihong）与图标（2026-12-25）
 
