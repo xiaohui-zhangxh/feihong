@@ -3,8 +3,10 @@
 //!
 //! Built with OpenCode's Rune UI framework (Rust, native GPU rendering).
 
+mod layout;
 mod mcp;
 mod model;
+mod richtext;
 mod server;
 mod tray;
 mod ui;

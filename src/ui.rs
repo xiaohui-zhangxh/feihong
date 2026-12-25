@@ -5,11 +5,13 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use rune::{
-    el, col, icon, row, text, Align, Color, Cx, El, Family, Icon, Key, KeyEvent, OverlayHandle,
-    TextStyle, Tray, Tx,
+    el, col, icon, row, text, Align, Color, Cx, Direction, El, Family, Icon, Key, KeyEvent, Link,
+    LinkPaint, OverlayHandle, ScrollSpec, Span, TextStyle, Tray, Tx,
 };
 
+use crate::layout::{self, CardPlan, FeatherPlan, Note, VChar};
 use crate::model::{Flags, Letter, Theme};
+use crate::richtext::{self, LinkSpan, Rich};
 use crate::tray;
 
 pub const FLIGHT_SECS: f64 = 1.7;
@@ -231,6 +233,79 @@ fn txt(value: impl rune::IntoTextStr, style: TextStyle, color: Color) -> El {
     text(value).font(style).color(color)
 }
 
+/// Resting and hover colours of clickable links in each theme.
+struct LinkLook {
+    color: Color,
+    underline: Color,
+    hover: Color,
+    hover_bg: Color,
+    hover_underline: Color,
+}
+
+fn link_look(theme: Theme) -> LinkLook {
+    match theme {
+        Theme::Signal => LinkLook {
+            color: hex(0x8CEBFF),
+            underline: alpha(0x6FE3FF, 0.55),
+            hover: hex(0xF4FDFF),
+            hover_bg: alpha(0x6FE3FF, 0.20),
+            hover_underline: hex(0xC4F5FF),
+        },
+        Theme::Parchment => LinkLook {
+            color: hex(0x8C1D1A),
+            underline: alpha(0x7A161A, 0.42),
+            hover: hex(0x5E0F12),
+            hover_bg: alpha(0x7A161A, 0.11),
+            hover_underline: hex(0x7A161A),
+        },
+        Theme::Feather => LinkLook {
+            color: hex(0x9E2B25),
+            underline: alpha(0xB23A2A, 0.50),
+            hover: hex(0x7A1713),
+            hover_bg: alpha(0xB23A2A, 0.13),
+            hover_underline: hex(0xB23A2A),
+        },
+    }
+}
+
+fn link_paint(look: &LinkLook) -> LinkPaint {
+    LinkPaint::new()
+        .color(look.hover)
+        .underline(look.hover_underline)
+        .bg(look.hover_bg)
+}
+
+fn open_link(_s: &mut Envelope, url: &str, tx: &mut Tx) {
+    // Rune refuses unknown schemes; our parser only produces http(s) and mailto.
+    let _ = tx.open_url(url);
+}
+
+/// A wrapped text element whose URL ranges are clickable and styled for `look`.
+fn rich_text(rich: &Rich, style: TextStyle, color: Color, look: &LinkLook) -> El {
+    let mut t = text(rich.text.clone()).font(style).color(color).wrap();
+    if rich.links.is_empty() {
+        return t;
+    }
+    let spans: Vec<Span> = rich
+        .links
+        .iter()
+        .map(|l| Span::new(l.start, l.end).color(look.color).underline(look.underline))
+        .collect();
+    t = t.spans(spans);
+    for l in &rich.links {
+        let mut link = Link::new(l.start..l.end, l.url.clone())
+            .href(l.url.clone())
+            .hover(link_paint(look))
+            .pressed(link_paint(look))
+            .focused(LinkPaint::new().color(look.hover).underline(look.hover_underline));
+        if l.labeled {
+            link = link.help(l.url.clone());
+        }
+        t = t.link(link);
+    }
+    t.on_link(open_link)
+}
+
 // ---------------------------------------------------------------------------
 // SVG icon bodies
 // ---------------------------------------------------------------------------
@@ -341,18 +416,18 @@ pub fn view(s: &Envelope, cx: &mut Cx<Envelope>) -> El {
         }
         Phase::Opening => {
             let p = phase_progress(s, OPEN_SECS);
-            let content = opening_stack(letter, p);
+            let content = opening_stack(letter, p, w, h, cx);
             root = root.child(el().w_full().h_full().center().child(content));
         }
         Phase::Open => {
-            let card = visual_card(letter)
+            let card = visual_card(letter, w, h, cx)
                 .hit()
                 .on_press(|_: &mut Envelope| {});
             root = root.child(el().w_full().h_full().center().child(card));
         }
         Phase::Closing => {
             let p = phase_progress(s, close_secs(theme));
-            root = root.child(el().w_full().h_full().center().child(closing_fx(letter, p)));
+            root = root.child(el().w_full().h_full().center().child(closing_fx(letter, p, w, h, cx)));
         }
     }
     root
@@ -405,7 +480,7 @@ fn flight_pose(p: f32) -> Pose {
     }
 }
 
-fn opening_stack(letter: &Letter, p: f32) -> El {
+fn opening_stack(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
     let (ew, eh) = env_size(letter.theme);
     let env_fade = smooth(0.0, 0.42, p);
     let env_op = 1.0 - env_fade;
@@ -425,13 +500,14 @@ fn opening_stack(letter: &Letter, p: f32) -> El {
                 .child(visual_env(letter)),
         )
         .child(
-            el().absolute(-300.0, -300.0)
-                .size(600.0, 600.0)
+            // The wrapper spans the window so cards of any adaptive size stay centred.
+            el().absolute(-vw * 0.5, -vh * 0.5)
+                .size(vw, vh)
                 .center()
                 .opacity(card_op)
                 .scale(card_scale)
                 .offset(0.0, card_oy)
-                .child(visual_card(letter)),
+                .child(visual_card(letter, vw, vh, cx)),
         )
 }
 
@@ -450,18 +526,19 @@ fn a(hexv: u32, o: f32) -> Color {
     alpha(hexv, o.clamp(0.0, 1.0))
 }
 
-fn closing_fx(letter: &Letter, p: f32) -> El {
+fn closing_fx(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
     let p = p.clamp(0.0, 1.0);
     match letter.theme {
-        Theme::Signal => closing_signal(letter, p),
-        Theme::Parchment => closing_parchment(letter, p),
-        Theme::Feather => closing_feather(letter, p),
+        Theme::Signal => closing_signal(letter, p, vw, vh, cx),
+        Theme::Parchment => closing_parchment(letter, p, vw, vh, cx),
+        Theme::Feather => closing_feather(letter, p, vw, vh, cx),
     }
 }
 
 /// 光讯：信纸先绕水平轴压平（变平），化作一道光刃，向纵深飞去——按透视越飞越小，
 /// 直到只剩一个星点熄灭；冲击环、拉丝光迹与星尘补出太空前进感。
-fn closing_signal(letter: &Letter, p: f32) -> El {
+fn closing_signal(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
+    let cp = layout::card_plan(letter, vw, vh);
     let flatten_t = (p / 0.34).clamp(0.0, 1.0);
     let flat = ease_out_cubic(flatten_t);
     let fly_t = ((p - 0.34) / 0.66).clamp(0.0, 1.0);
@@ -572,8 +649,8 @@ fn closing_signal(letter: &Letter, p: f32) -> El {
     if card_op > 0.002 {
         stack = stack.child(
             el().key("scard")
-                .absolute(-300.0, -300.0)
-                .size(600.0, 600.0)
+                .absolute(-vw * 0.5, -vh * 0.5)
+                .size(vw, vh)
                 .center()
                 .opacity(card_op)
                 .origin(0.5, 0.5)
@@ -581,7 +658,7 @@ fn closing_signal(letter: &Letter, p: f32) -> El {
                 .rotate_x(tilt)
                 .scale(recede)
                 .offset(drift_x, drift_y)
-                .child(visual_card(letter)),
+                .child(visual_card(letter, vw, vh, cx)),
         );
     }
 
@@ -592,9 +669,9 @@ fn closing_signal(letter: &Letter, p: f32) -> El {
     if blade_op > 0.002 {
         let cx = drift_x;
         let cy = drift_y;
-        let bw = (520.0 * recede).max(10.0);
+        let bw = (cp.width * recede).max(10.0);
         let bh = 2.8 * recede.max(0.42);
-        let gw = 700.0 * recede + 34.0;
+        let gw = cp.width * (700.0 / 520.0) * recede + 34.0;
         let gh = 92.0 * (0.30 + 0.70 * recede) + 16.0;
         stack = stack.child(
             el().key("sglow")
@@ -664,7 +741,11 @@ fn closing_signal(letter: &Letter, p: f32) -> El {
 }
 
 /// 羊皮纸：信纸在暖光里失重般散开，变成金褐/赭红的纸屑与尘埃，被几团暖雾托着向上飘散。
-fn closing_parchment(letter: &Letter, p: f32) -> El {
+fn closing_parchment(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
+    // Wider / taller cards scatter their dust across their own sheet, not a fixed 500 pt one.
+    let cp = layout::card_plan(letter, vw, vh);
+    let kx = (cp.width / 500.0).clamp(1.0, 1.6);
+    let ky = (cp.natural_height / 500.0).clamp(1.0, 2.0);
     let mut stack = el().key("close-parchment").size(0.0, 0.0);
 
     // The sheet fades while swelling a touch and lifting, as if beginning to crumble.
@@ -673,13 +754,13 @@ fn closing_parchment(letter: &Letter, p: f32) -> El {
         let e = ease_out_cubic(p);
         stack = stack.child(
             el().key("pcard")
-                .absolute(-300.0, -300.0)
-                .size(600.0, 600.0)
+                .absolute(-vw * 0.5, -vh * 0.5)
+                .size(vw, vh)
                 .center()
                 .opacity(card_op)
                 .scale(1.0 + 0.035 * e)
                 .offset(0.0, -14.0 * e)
-                .child(visual_card(letter)),
+                .child(visual_card(letter, vw, vh, cx)),
         );
     }
 
@@ -691,10 +772,10 @@ fn closing_parchment(letter: &Letter, p: f32) -> El {
             continue;
         }
         let e = ease_out_cubic(t);
-        let x0 = (rnd(i * 29 + 11) - 0.5) * 400.0;
-        let y0 = (rnd(i * 31 + 5) - 0.5) * 300.0;
-        let dx = (rnd(i * 13 + 7) - 0.5) * 170.0;
-        let dy = -40.0 - 108.0 * rnd(i * 41 + 9);
+        let x0 = (rnd(i * 29 + 11) - 0.5) * 400.0 * kx;
+        let y0 = (rnd(i * 31 + 5) - 0.5) * 300.0 * ky;
+        let dx = (rnd(i * 13 + 7) - 0.5) * 170.0 * kx;
+        let dy = (-40.0 - 108.0 * rnd(i * 41 + 9)) * ky;
         let size = 150.0 + 120.0 * rnd(i * 7 + 1) + 90.0 * e;
         let hump = (t * (1.0 - t) * 4.0).min(1.0);
         let col = match i % 3 {
@@ -730,10 +811,10 @@ fn closing_parchment(letter: &Letter, p: f32) -> El {
             continue;
         }
         let e = ease_out_cubic(t);
-        let x0 = (rnd(s * 3 + 2) - 0.5) * 380.0;
-        let y0 = (rnd(s * 5 + 4) - 0.5) * 280.0;
-        let dx = (x0 / 190.0) * 46.0 + (rnd(s * 7 + 5) - 0.5) * 70.0;
-        let dy = -34.0 - 82.0 * rnd(s + 6);
+        let x0 = (rnd(s * 3 + 2) - 0.5) * 380.0 * kx;
+        let y0 = (rnd(s * 5 + 4) - 0.5) * 280.0 * ky;
+        let dx = (x0 / (190.0 * kx)) * 46.0 * kx + (rnd(s * 7 + 5) - 0.5) * 70.0 * kx;
+        let dy = (-34.0 - 82.0 * rnd(s + 6)) * ky;
         let size = 20.0 + 24.0 * rnd(s + 7);
         let hump = (t * (1.0 - t) * 4.0).min(1.0);
         let col = if i % 2 == 0 { 0xFFE2A8 } else { 0xFFCC86 };
@@ -764,12 +845,12 @@ fn closing_parchment(letter: &Letter, p: f32) -> El {
             continue;
         }
         let e = ease_out_cubic(t);
-        let x0 = (rnd(s * 7 + 3) - 0.5) * 450.0;
-        let y0 = (rnd(s * 11 + 5) - 0.5) * 350.0;
-        let dx = (x0 / 225.0) * (26.0 + 68.0 * rnd(s * 13 + 6))
+        let x0 = (rnd(s * 7 + 3) - 0.5) * 450.0 * kx;
+        let y0 = (rnd(s * 11 + 5) - 0.5) * 350.0 * ky;
+        let dx = (x0 / (225.0 * kx)) * (26.0 + 68.0 * rnd(s * 13 + 6))
             + (rnd(s * 17 + 8) - 0.5) * 96.0;
-        let dy = -24.0 - 96.0 * rnd(s * 19 + 9);
-        let wob = (t * 6.0 + rnd(s * 23 + 1) * 6.283).sin() * (5.0 + 8.0 * rnd(s * 29 + 2));
+        let dy = (-24.0 - 96.0 * rnd(s * 19 + 9)) * ky;
+        let wob = (t * 6.0 + rnd(s * 23 + 1) * 6.283).sin() * (5.0 + 8.0 * rnd(s * 29 + 2)) * kx;
         let px = x0 + dx * e + wob * 0.5;
         let py = y0 + dy * e;
         let sz = 1.6 + 5.0 * rnd(s * 37 + 4).powf(2.0);
@@ -800,7 +881,11 @@ fn closing_parchment(letter: &Letter, p: f32) -> El {
 
 /// 尺素：水墨意境——宣纸如墨入水般化开；纸面上腾起数道竖长的墨晕，墨点与黛青、朱砂、
 /// 纸色碎屑盘旋上升；左下朱印处亮起一圈朱红光晕，像印泥余温化作金红火星。
-fn closing_feather(letter: &Letter, p: f32) -> El {
+fn closing_feather(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
+    let ftext = layout::feather_text(letter);
+    let fplan = layout::feather_plan(&ftext, vw, vh);
+    let kx = (fplan.width / 500.0).clamp(1.0, 2.0);
+    let ky = (fplan.natural_height / 481.0).clamp(1.0, 2.1);
     let mut stack = el().key("close-feather").size(0.0, 0.0);
 
     // The xuan-paper sheet bleeds away; a hair of swell and lift, like wet paper curling.
@@ -809,29 +894,29 @@ fn closing_feather(letter: &Letter, p: f32) -> El {
         let e = ease_out_cubic(p);
         stack = stack.child(
             el().key("fcard")
-                .absolute(-300.0, -300.0)
-                .size(600.0, 600.0)
+                .absolute(-vw * 0.5, -vh * 0.5)
+                .size(vw, vh)
                 .center()
                 .opacity(card_op)
                 .scale(1.0 + 0.02 * e)
                 .offset(0.0, -10.0 * e)
-                .child(visual_card(letter)),
+                .child(visual_card(letter, vw, vh, cx)),
         );
     }
 
     // Vertical ink-wash plumes rising from the columns (软笔刷般的墨色烟柱).
     for i in 0..7u32 {
-        let x0 = -180.0 + i as f32 * 60.0 + (rnd(i + 5) - 0.5) * 16.0;
+        let x0 = (-180.0 + i as f32 * 60.0 + (rnd(i + 5) - 0.5) * 16.0) * kx;
         let delay = 0.04 + rnd(i * 3 + 1) * 0.15;
         let t = ((p - delay) / 0.78).clamp(0.0, 1.0);
         if t <= 0.0 || t >= 1.0 {
             continue;
         }
         let e = ease_out_cubic(t);
-        let rise = 170.0 + 130.0 * rnd(i * 7 + 2);
+        let rise = (170.0 + 130.0 * rnd(i * 7 + 2)) * ky;
         let w = 22.0 + 18.0 * rnd(i * 11 + 3);
         let h = 150.0 + 90.0 * rnd(i * 13 + 4) + 40.0 * e;
-        let wob = (t * 4.2 + i as f32 * 1.3).sin() * (6.0 + 4.0 * e);
+        let wob = (t * 4.2 + i as f32 * 1.3).sin() * (6.0 + 4.0 * e) * kx;
         let op = (t / 0.14).min(1.0) * (1.0 - smooth(0.55, 1.0, t));
         let col = match i % 3 {
             0 => 0x33454F,
@@ -840,7 +925,7 @@ fn closing_feather(letter: &Letter, p: f32) -> El {
         };
         stack = stack.child(
             el().key(format!("fink{i}"))
-                .absolute(x0 + wob - w * 0.5, 196.0 - rise * e - h * 0.5)
+                .absolute(x0 + wob - w * 0.5, 196.0 * ky - rise * e - h * 0.5)
                 .size(w, h)
                 .radius(w * 0.5)
                 .radial_gradient(
@@ -858,8 +943,8 @@ fn closing_feather(letter: &Letter, p: f32) -> El {
     // Vermilion seal glow and its ring at the lower-left of the sheet.
     let seal_t = ((p - 0.05) / 0.80).clamp(0.0, 1.0);
     if seal_t > 0.0 && seal_t < 1.0 {
-        let sx = -150.0;
-        let sy = 150.0;
+        let sx = -150.0 * kx;
+        let sy = 150.0 * ky;
         let hump = (seal_t * (1.0 - seal_t) * 4.0).min(1.0);
         let g = 34.0 + 18.0 * seal_t;
         stack = stack.child(
@@ -897,11 +982,11 @@ fn closing_feather(letter: &Letter, p: f32) -> El {
             continue;
         }
         let e = ease_out_cubic(t);
-        let x0 = (rnd(s * 3 + 2) - 0.5) * 430.0;
-        let y0 = (rnd(s * 5 + 4) - 0.5) * 380.0;
-        let rise = 80.0 + 150.0 * rnd(s * 7 + 8);
-        let side = (rnd(s * 11 + 9) - 0.5) * 70.0;
-        let swirl = (t * 5.0 + rnd(s * 13 + 7) * 6.283).sin() * (7.0 + 10.0 * rnd(s * 17 + 3));
+        let x0 = (rnd(s * 3 + 2) - 0.5) * 430.0 * kx;
+        let y0 = (rnd(s * 5 + 4) - 0.5) * 380.0 * ky;
+        let rise = (80.0 + 150.0 * rnd(s * 7 + 8)) * ky;
+        let side = (rnd(s * 11 + 9) - 0.5) * 70.0 * kx;
+        let swirl = (t * 5.0 + rnd(s * 13 + 7) * 6.283).sin() * (7.0 + 10.0 * rnd(s * 17 + 3)) * kx;
         let px = x0 + side * e + swirl;
         let py = y0 - rise * e;
         let sz = 2.0 + 5.0 * rnd(s * 19 + 5).powf(1.8);
@@ -937,8 +1022,8 @@ fn closing_feather(letter: &Letter, p: f32) -> El {
         let e = ease_out_cubic(t);
         let ang = -0.9 + rnd(s * 3 + 2) * 1.8 + t * 1.1;
         let dist = 8.0 + (52.0 + 66.0 * rnd(s * 5 + 4)) * e;
-        let px = -150.0 + ang.sin() * dist;
-        let py = 150.0 - e * (40.0 + 60.0 * rnd(s * 7 + 6)) - ang.cos() * dist * 0.5;
+        let px = -150.0 * kx + ang.sin() * dist * kx;
+        let py = 150.0 * ky - e * (40.0 + 60.0 * rnd(s * 7 + 6)) * ky - ang.cos() * dist * 0.5 * kx;
         let sz = 2.2 + 3.0 * rnd(s * 9 + 8);
         let op = (t / 0.10).min(1.0) * (1.0 - smooth(0.55, 1.0, t));
         let col = if i % 3 == 0 { 0xE7B267 } else if i % 3 == 1 { 0xD9573C } else { 0xC24A33 };
@@ -961,10 +1046,10 @@ fn closing_feather(letter: &Letter, p: f32) -> El {
             continue;
         }
         let e = ease_out_cubic(t);
-        let x0 = (rnd(s * 3 + 2) - 0.5) * 360.0;
-        let y0 = (rnd(s * 5 + 4) - 0.5) * 300.0;
-        let rise = 110.0 + 110.0 * rnd(s * 7 + 5);
-        let sway = (t * 5.6 + rnd(s + 6) * 6.283).sin() * (24.0 + 16.0 * rnd(s + 7));
+        let x0 = (rnd(s * 3 + 2) - 0.5) * 360.0 * kx;
+        let y0 = (rnd(s * 5 + 4) - 0.5) * 300.0 * ky;
+        let rise = (110.0 + 110.0 * rnd(s * 7 + 5)) * ky;
+        let sway = (t * 5.6 + rnd(s + 6) * 6.283).sin() * (24.0 + 16.0 * rnd(s + 7)) * kx;
         let w = 7.0 + 5.0 * rnd(s + 8);
         let h = 12.0 + 8.0 * rnd(s + 9);
         let rot = (rnd(s + 10) - 0.5) * 2.2 + t * (1.4 + rnd(s + 11) * 1.6) * if i % 2 == 0 { 1.0 } else { -1.0 };
@@ -1388,11 +1473,19 @@ fn vertical_chars(chars: &[char], style: TextStyle, color: Color, gap: f32) -> E
 // Opened reading cards
 // ---------------------------------------------------------------------------
 
-fn visual_card(letter: &Letter) -> El {
+fn visual_card(letter: &Letter, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
     match letter.theme {
-        Theme::Signal => card_signal(letter),
-        Theme::Parchment => card_parchment(letter),
-        Theme::Feather => card_feather(letter),
+        Theme::Signal => {
+            card_signal(letter, layout::horizontal_plan(Theme::Signal, letter, vw, vh), cx)
+        }
+        Theme::Parchment => {
+            card_parchment(letter, layout::horizontal_plan(Theme::Parchment, letter, vw, vh), cx)
+        }
+        Theme::Feather => {
+            let text = layout::feather_text(letter);
+            let plan = layout::feather_plan(&text, vw, vh);
+            card_feather(letter, &text, plan, cx)
+        }
     }
 }
 
@@ -1419,100 +1512,113 @@ fn close_button(
     b
 }
 
-fn paragraphs(body: &str) -> Vec<String> {
-    body.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(str::to_string)
-        .collect()
-}
-
-fn card_signal(letter: &Letter) -> El {
+fn card_signal(letter: &Letter, plan: CardPlan, cx: &Cx<Envelope>) -> El {
     let cyan = hex(0x6FE3FF);
     let cyan_soft = hex(0x9BEBFF);
     let amber = hex(0xFFB35C);
     let muted = hex(0x7E9BB0);
+    let look = link_look(Theme::Signal);
+    let title = richtext::parse(&letter.title);
+    // Measured on the previous layout (None on the very first pass); the budget keeps the
+    // header and footer pinned while only the body scrolls.
+    let header_h = cx.layout_size("card-header").map_or(plan.header_est, |s| s[1]);
+    let footer_h = cx.layout_size("card-footer").map_or(plan.footer_est, |s| s[1]);
+    let body_max = (plan.inner_max - header_h - footer_h).max(120.0);
 
-    let mut content = col().w_full().gap(0.0).px(40.0).py(30.0);
-
-    // top bar
-    content = content.child(
-        row().w_full().justify_between().items_center()
-            .child(
-                row().gap(8.0).items_center()
-                    .child(el().size(6.0, 6.0).radius(3.0).fill(cyan))
-                    .child(txt("INCOMING TRANSMISSION // 已解密", st(9.0, 600.0, SIG_UI).tracking(1.5), cyan_soft)),
-            )
-            .child(txt(format!("{} {}", letter.date, letter.time), st(9.0, 500.0, SIG_MONO).tracking(1.0), muted)),
-    );
-    // title
-    content = content.child(
-        txt(letter.title.clone(), st(27.0, 700.0, SIG_CN).tracking(0.6).lh(37.0), hex(0xF2FAFF))
-            .w_full()
-            .wrap()
-            .mt(18.0),
-    );
-    // rule with amber tip
-    content = content.child(
-        row().mt(14.0)
-            .child(el().size(33.0, 2.0).fill(cyan))
-            .child(el().size(13.0, 2.0).fill(amber)),
-    );
-    // meta
-    content = content.child(
-        row().mt(16.0).gap(20.0).items_center()
-            .child(
-                row().gap(6.0).items_center()
-                    .child(txt("FROM", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
-                    .child(txt(letter.sender.clone(), st(11.5, 500.0, SIG_CN).tracking(0.3), hex(0xD7E8F3))),
-            )
-            .child(
-                row().gap(6.0).items_center()
-                    .child(txt("TO", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
-                    .child(txt(letter.recipient.clone(), st(11.5, 500.0, SIG_CN).tracking(0.3), hex(0xD7E8F3))),
-            )
-            .child(
-                row().gap(6.0).items_center()
-                    .child(txt("ICON", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
-                    .child(txt(letter.icon.clone(), st(12.0, 500.0, SIG_CN), hex(0xD7E8F3))),
-            ),
-    );
-    // body
-    let mut body = col().mt(20.0).w_full().gap(10.0);
-    for p in paragraphs(&letter.body) {
-        body = body.child(
-            txt(p, st(14.5, 400.0, SIG_CN).lh(28.0).tracking(0.2), hex(0xC2D5E3))
+    // Header stays pinned; only the body scrolls when the letter is taller than the screen.
+    let header = col().key("card-header").w_full().gap(0.0).px(40.0).pt(30.0)
+        .hit()
+        .wheel_scrolls("card-body-scroll")
+        .child(
+            row().w_full().justify_between().items_center()
+                .child(
+                    row().gap(8.0).items_center()
+                        .child(el().size(6.0, 6.0).radius(3.0).fill(cyan))
+                        .child(txt("INCOMING TRANSMISSION // 已解密", st(9.0, 600.0, SIG_UI).tracking(1.5), cyan_soft)),
+                )
+                .child(txt(format!("{} {}", letter.date, letter.time), st(9.0, 500.0, SIG_MONO).tracking(1.0), muted)),
+        )
+        .child(
+            rich_text(&title, st(27.0, 700.0, SIG_CN).tracking(0.6).lh(37.0), hex(0xF2FAFF), &look)
                 .w_full()
-                .wrap(),
+                .mt(18.0),
+        )
+        .child(
+            row().mt(14.0)
+                .child(el().size(33.0, 2.0).fill(cyan))
+                .child(el().size(13.0, 2.0).fill(amber)),
+        )
+        .child(
+            row().mt(16.0).gap(20.0).items_center()
+                .child(
+                    row().gap(6.0).items_center()
+                        .child(txt("FROM", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
+                        .child(txt(letter.sender.clone(), st(11.5, 500.0, SIG_CN).tracking(0.3), hex(0xD7E8F3))),
+                )
+                .child(
+                    row().gap(6.0).items_center()
+                        .child(txt("TO", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
+                        .child(txt(letter.recipient.clone(), st(11.5, 500.0, SIG_CN).tracking(0.3), hex(0xD7E8F3))),
+                )
+                .child(
+                    row().gap(6.0).items_center()
+                        .child(txt("ICON", st(9.0, 600.0, SIG_UI).tracking(1.4), muted))
+                        .child(txt(letter.icon.clone(), st(12.0, 500.0, SIG_CN), hex(0xD7E8F3))),
+                ),
+        );
+
+    let mut paras = col().w_full().gap(10.0);
+    for p in richtext::paragraphs(&letter.body) {
+        let rich = richtext::parse(p);
+        paras = paras.child(
+            rich_text(&rich, st(14.5, 400.0, SIG_CN).lh(28.0).tracking(0.2), hex(0xC2D5E3), &look)
+                .w_full(),
         );
     }
-    content = content.child(body);
-    // sign
-    content = content.child(
-        row().mt(22.0).w_full().justify_between().items_center()
-            .child(txt(format!("—— {}", letter.sender), st(15.0, 700.0, SIG_CN).tracking(1.2), hex(0xE7F4FC)))
-            .child(
-                el().size(38.0, 38.0).radius(19.0).center().border(1.2, alpha(0x8BE9FF, 0.85))
-                    .child(txt("信", st(16.0, 700.0, PAR_SERIF), hex(0xDDF7FF))),
-            ),
-    );
-    // footer
-    content = content.child(el().w_full().h(1.0).fill(alpha(0x6FE3FF, 0.14)).mt(22.0));
-    content = content.child(
-        row().mt(14.0).w_full().justify_between().items_center()
-            .child(txt("点击空白处收起 · Esc 亦可", st(11.0, 400.0, SIG_MONO).tracking(0.3), muted))
-            .child(close_button(
-                "收起",
-                st(11.5, 500.0, SIG_CN).tracking(1.6),
-                hex(0xDDF6FF),
-                alpha(0x6FE3FF, 0.6),
-                Some(alpha(0x6FE3FF, 0.07)),
-                2.0,
-            )),
-    );
+    let body_scroll = col().key("card-body-scroll")
+        .w_full()
+        .max_h(body_max)
+        .hit()
+        .scroll(ScrollSpec::default())
+        .scroll_edge_fade(22.0)
+        .child(
+            col().w_full().px(40.0).pt(20.0)
+                .child(paras)
+                .child(
+                    row().mt(22.0).w_full().justify_between().items_center()
+                        .child(txt(format!("—— {}", letter.sender), st(15.0, 700.0, SIG_CN).tracking(1.2), hex(0xE7F4FC)))
+                        .child(
+                            el().size(38.0, 38.0).radius(19.0).center().border(1.2, alpha(0x8BE9FF, 0.85))
+                                .child(txt("信", st(16.0, 700.0, PAR_SERIF), hex(0xDDF7FF))),
+                        ),
+                ),
+        );
 
-    el().key("card-signal")
-        .w(520.0)
+    let hint = if plan.scrolls {
+        "滚动阅读全文 · 点击空白处收起 · Esc 亦可"
+    } else {
+        "点击空白处收起 · Esc 亦可"
+    };
+    let footer = col().key("card-footer").w_full().px(40.0).pb(30.0)
+        .hit()
+        .wheel_scrolls("card-body-scroll")
+        .child(el().w_full().h(1.0).fill(alpha(0x6FE3FF, 0.14)).mt(22.0))
+        .child(
+            row().mt(14.0).w_full().justify_between().items_center()
+                .child(txt(hint, st(11.0, 400.0, SIG_MONO).tracking(0.3), muted))
+                .child(close_button(
+                    "收起",
+                    st(11.5, 500.0, SIG_CN).tracking(1.6),
+                    hex(0xDDF6FF),
+                    alpha(0x6FE3FF, 0.6),
+                    Some(alpha(0x6FE3FF, 0.07)),
+                    2.0,
+                )),
+        );
+
+    col().key("card-signal")
+        .w(plan.width)
+        .max_h(plan.max_height)
         .padding(1.5)
         .radius(17.0)
         .linear_gradient(
@@ -1526,8 +1632,7 @@ fn card_signal(letter: &Letter) -> El {
         )
         .shadow(34.0, 64.0, Color::BLACK.alpha(0.65))
         .child(
-            content
-                .radius(15.5)
+            col().w_full().radius(15.5)
                 .linear_gradient(
                     2.6,
                     &[
@@ -1535,122 +1640,161 @@ fn card_signal(letter: &Letter) -> El {
                         (0.58, hex(0x070E16)),
                         (1.0, hex(0x0A141F)),
                     ],
-                ),
+                )
+                .child(header)
+                .child(body_scroll)
+                .child(footer),
         )
 }
 
-fn card_parchment(letter: &Letter) -> El {
+/// First character (for the rubricated drop cap) plus the remaining text with shifted links.
+fn drop_cap_parts(rich: &Rich) -> Option<(String, Rich)> {
+    let first = rich.text.chars().next()?;
+    let first_len = first.len_utf8();
+    let rest = &rich.text[first_len..];
+    let mut links = Vec::new();
+    for l in &rich.links {
+        let start = l.start.max(first_len) - first_len;
+        let end = l.end.saturating_sub(first_len);
+        if end > start {
+            links.push(LinkSpan { start, end, url: l.url.clone(), labeled: l.labeled });
+        }
+    }
+    Some((first.to_string(), Rich { text: rest.to_string(), links }))
+}
+
+fn card_parchment(letter: &Letter, plan: CardPlan, cx: &Cx<Envelope>) -> El {
     let ink = hex(0x2C2118);
     let deep_red = hex(0x7A161A);
     let body_color = hex(0x30261D);
     let cap_color = hex(0x241C15);
+    let look = link_look(Theme::Parchment);
+    let title = richtext::parse(&letter.title);
+    let header_h = cx.layout_size("card-header").map_or(plan.header_est, |s| s[1]);
+    let footer_h = cx.layout_size("card-footer").map_or(plan.footer_est, |s| s[1]);
+    let body_max = (plan.inner_max - header_h - footer_h).max(120.0);
 
-    let mut content = col().w_full().gap(0.0).px(34.0).py(26.0);
-
-    content = content.child(
-        row().w_full().justify_between().items_center()
-            .child(
-                row().gap(8.0).items_center()
-                    .child(
-                        el().size(28.0, 28.0).radius(14.0).center()
-                            .radial_gradient(
-                                [0.34, 0.28],
-                                [22.0, 22.0],
-                                &[(0.0, hex(0xC4574B)), (0.52, hex(0x7A161A)), (1.0, hex(0x40090C))],
-                            )
-                            .child(txt(letter.icon.clone(), st(13.0, 700.0, PAR_SERIF), hex(0xF2D8BF))),
-                    )
-                    .child(txt("EPISTOLA · 已启封", st(9.0, 500.0, PAR_CAPS).tracking(1.8), deep_red)),
-            )
-            .child(
-                txt(letter.stamp.clone(), st(10.5, 400.0, PAR_TEXT).italic().tracking(0.8), hex(0x7B6A54)),
-            ),
-    );
-    content = content.child(
-        txt(letter.title.clone(), st(29.0, 700.0, PAR_SERIF).lh(39.0).tracking(0.4), cap_color)
-            .w_full()
-            .wrap()
-            .mt(17.0),
-    );
-    // Short vermilion rule with a diamond finial.
-    content = content.child(
-        row().mt(13.0).gap(6.0).items_center()
-            .child(el().size(34.0, 1.6).fill(deep_red))
-            .child(el().size(4.6, 4.6).rotate(0.785).fill(alpha(0x7A161A, 0.85))),
-    );
-    content = content.child(
-        row().mt(12.0).gap(9.0).items_center()
-            .child(txt(letter.sender.clone(), st(12.0, 700.0, PAR_SERIF).tracking(0.5), hex(0x2D241B)))
-            .child(el().size(2.8, 2.8).radius(1.4).fill(hex(0xAE9C82)))
-            .child(txt(format!("致 {}", letter.recipient), st(12.0, 400.0, PAR_SERIF).tracking(0.4), hex(0x6E5C46))),
-    );
+    let header = col().key("card-header").w_full().gap(0.0).px(34.0).pt(26.0)
+        .hit()
+        .wheel_scrolls("card-body-scroll")
+        .child(
+            row().w_full().justify_between().items_center()
+                .child(
+                    row().gap(8.0).items_center()
+                        .child(
+                            el().size(28.0, 28.0).radius(14.0).center()
+                                .radial_gradient(
+                                    [0.34, 0.28],
+                                    [22.0, 22.0],
+                                    &[(0.0, hex(0xC4574B)), (0.52, hex(0x7A161A)), (1.0, hex(0x40090C))],
+                                )
+                                .child(txt(letter.icon.clone(), st(13.0, 700.0, PAR_SERIF), hex(0xF2D8BF))),
+                        )
+                        .child(txt("EPISTOLA · 已启封", st(9.0, 500.0, PAR_CAPS).tracking(1.8), deep_red)),
+                )
+                .child(
+                    txt(letter.stamp.clone(), st(10.5, 400.0, PAR_TEXT).italic().tracking(0.8), hex(0x7B6A54)),
+                ),
+        )
+        .child(
+            rich_text(&title, st(29.0, 700.0, PAR_SERIF).lh(39.0).tracking(0.4), cap_color, &look)
+                .w_full()
+                .mt(17.0),
+        )
+        .child(
+            // Short vermilion rule with a diamond finial.
+            row().mt(13.0).gap(6.0).items_center()
+                .child(el().size(34.0, 1.6).fill(deep_red))
+                .child(el().size(4.6, 4.6).rotate(0.785).fill(alpha(0x7A161A, 0.85))),
+        )
+        .child(
+            row().mt(12.0).gap(9.0).items_center()
+                .child(txt(letter.sender.clone(), st(12.0, 700.0, PAR_SERIF).tracking(0.5), hex(0x2D241B)))
+                .child(el().size(2.8, 2.8).radius(1.4).fill(hex(0xAE9C82)))
+                .child(txt(format!("致 {}", letter.recipient), st(12.0, 400.0, PAR_SERIF).tracking(0.4), hex(0x6E5C46))),
+        );
 
     // Body, with an illuminated (boxed, rubricated) drop cap on the first paragraph.
-    let mut body = col().mt(17.0).w_full().gap(11.0);
-    let paras = paragraphs(&letter.body);
-    for (i, p) in paras.into_iter().enumerate() {
+    let mut body = col().w_full().gap(11.0);
+    for (i, p) in richtext::paragraphs(&letter.body).into_iter().enumerate() {
+        let rich = richtext::parse(p);
         if i == 0 {
-            let mut chars = p.chars();
-            if let Some(first) = chars.next() {
-                let rest: String = chars.collect();
+            if let Some((first, rest_rich)) = drop_cap_parts(&rich) {
                 let cap = el().size(42.0, 46.0).radius(2.0)
                     .fill(alpha(0x7A161A, 0.07))
                     .border(1.0, alpha(0x7A161A, 0.46))
                     .center()
-                    .child(txt(first.to_string(), st(28.0, 700.0, PAR_SERIF), deep_red));
-                body = body.child(
-                    row().w_full().items_start().gap(9.0)
-                        .child(cap)
-                        .child(
-                            txt(rest, st(14.5, 400.0, PAR_SERIF).lh(29.0).tracking(0.3), body_color)
-                                .grow(1.0)
-                                .wrap(),
-                        ),
-                );
+                    .child(txt(first, st(28.0, 700.0, PAR_SERIF), deep_red));
+                let mut cap_row = row().w_full().items_start().gap(9.0).child(cap);
+                if !rest_rich.text.is_empty() {
+                    cap_row = cap_row.child(
+                        rich_text(&rest_rich, st(14.5, 400.0, PAR_SERIF).lh(29.0).tracking(0.3), body_color, &look)
+                            .grow(1.0),
+                    );
+                }
+                body = body.child(cap_row);
                 continue;
             }
         }
         body = body.child(
-            txt(p, st(14.5, 400.0, PAR_SERIF).lh(29.0).tracking(0.3), body_color)
-                .w_full()
-                .wrap(),
+            rich_text(&rich, st(14.5, 400.0, PAR_SERIF).lh(29.0).tracking(0.3), body_color, &look)
+                .w_full(),
         );
     }
-    content = content.child(body);
 
-    content = content.child(
-        row().mt(20.0).w_full().justify_between().items_end()
-            .child(txt(letter.sender.clone(), st(23.0, 700.0, PAR_SERIF).tracking(0.8), ink).rotate(-0.04))
-            .child(
-                col().items_end().gap(3.0)
-                    .child(
-                        el().size(40.0, 40.0).radius(20.0).center()
-                            .radial_gradient(
-                                [0.34, 0.28],
-                                [29.0, 29.0],
-                                &[(0.0, hex(0xC4574B)), (0.48, hex(0x7A161A)), (1.0, hex(0x40090C))],
-                            )
-                            .child(txt("信", st(15.0, 700.0, PAR_SERIF), hex(0xF2D8BF))),
-                    )
-                    .child(txt("SIGILLVM", st(6.0, 600.0, "Cinzel").tracking(2.0), alpha(0x7A161A, 0.55))),
-            ),
-    );
-    content = content.child(el().w_full().h(1.0).fill(alpha(0x462D14, 0.16)).mt(18.0));
-    content = content.child(
-        row().mt(11.0).w_full().justify_between().items_center()
-            .child(txt("轻点空白处折起信笺 · Esc 亦可", st(11.0, 400.0, PAR_TEXT).tracking(0.6), hex(0x85735C)))
-            .child(close_button(
-                "折起",
-                st(11.5, 600.0, PAR_SERIF).tracking(1.8),
-                ink,
-                alpha(0x2C2118, 0.55),
-                None,
-                15.0,
-            )),
-    );
+    let body_scroll = col().key("card-body-scroll")
+        .w_full()
+        .max_h(body_max)
+        .hit()
+        .scroll(ScrollSpec::default())
+        .scroll_edge_fade(22.0)
+        .child(
+            col().w_full().px(34.0).pt(17.0)
+                .child(body)
+                .child(
+                    row().mt(20.0).w_full().justify_between().items_end()
+                        .child(txt(letter.sender.clone(), st(23.0, 700.0, PAR_SERIF).tracking(0.8), ink).rotate(-0.04))
+                        .child(
+                            col().items_end().gap(3.0)
+                                .child(
+                                    el().size(40.0, 40.0).radius(20.0).center()
+                                        .radial_gradient(
+                                            [0.34, 0.28],
+                                            [29.0, 29.0],
+                                            &[(0.0, hex(0xC4574B)), (0.48, hex(0x7A161A)), (1.0, hex(0x40090C))],
+                                        )
+                                        .child(txt("信", st(15.0, 700.0, PAR_SERIF), hex(0xF2D8BF))),
+                                )
+                                .child(txt("SIGILLVM", st(6.0, 600.0, "Cinzel").tracking(2.0), alpha(0x7A161A, 0.55))),
+                        ),
+                ),
+        );
 
-    el().key("card-parchment")
-        .w(500.0)
+    let hint = if plan.scrolls {
+        "滚动展读全文 · 轻点空白处折起信笺 · Esc 亦可"
+    } else {
+        "轻点空白处折起信笺 · Esc 亦可"
+    };
+    let footer = col().key("card-footer").w_full().px(34.0).pb(26.0)
+        .hit()
+        .wheel_scrolls("card-body-scroll")
+        .child(el().w_full().h(1.0).fill(alpha(0x462D14, 0.16)).mt(18.0))
+        .child(
+            row().mt(11.0).w_full().justify_between().items_center()
+                .child(txt(hint, st(11.0, 400.0, PAR_TEXT).tracking(0.6), hex(0x85735C)))
+                .child(close_button(
+                    "折起",
+                    st(11.5, 600.0, PAR_SERIF).tracking(1.8),
+                    ink,
+                    alpha(0x2C2118, 0.55),
+                    None,
+                    15.0,
+                )),
+        );
+
+    col().key("card-parchment")
+        .w(plan.width)
+        .max_h(plan.max_height)
         .radius(3.0)
         .linear_gradient(
             2.9,
@@ -1664,38 +1808,103 @@ fn card_parchment(letter: &Letter) -> El {
         .padding(12.0)
         .child(
             // Double ruled frame: outer vermilion hairline + inner hairline.
-            el().w_full().border(1.0, alpha(0x6E1E18, 0.42)).padding(4.0)
-                .child(content.w_full().border(1.0, alpha(0x6E1E18, 0.22)).radius(1.0)),
+            col().w_full().border(1.0, alpha(0x6E1E18, 0.42)).padding(4.0)
+                .child(
+                    col().w_full().border(1.0, alpha(0x6E1E18, 0.22)).radius(1.0)
+                        .child(header)
+                        .child(body_scroll)
+                        .child(footer),
+                ),
         )
 }
 
-fn card_feather(letter: &Letter) -> El {
-    let red = hex(0xB23A2A);
-
-    // Vertical body columns: per_col chars top-to-bottom, ordered right-to-left.
-    let flat: String = paragraphs(&letter.body).join("　");
-    let chars: Vec<char> = flat.chars().collect();
-    let per_col: usize = 13;
-    let mut chunks: Vec<Vec<char>> = Vec::new();
-    if !chars.is_empty() {
-        let cols = chars.len().div_ceil(per_col);
-        let base = chars.len() / cols;
-        let rem = chars.len() % cols;
-        let mut at = 0;
-        for i in 0..cols {
-            let size = base + usize::from(i < rem);
-            chunks.push(chars[at..at + size].to_vec());
-            at += size;
+fn vertical_cells(cells: &[VChar], style: TextStyle, color: Color, link_color: Color, gap: f32) -> El {
+    let mut c = col().items_center().gap(gap);
+    for cell in cells {
+        if cell.ch.is_whitespace() {
+            c = c.child(el().size(1.0, 12.0));
+        } else {
+            let tone = if cell.link { link_color } else { color };
+            c = c.child(txt(cell.ch.to_string(), style, tone));
         }
     }
-    let title_chars: Vec<char> = letter.title.chars().filter(|c| !c.is_whitespace()).collect();
+    c
+}
+
+/// Split vertical cells into balanced columns (`cols = ceil(n / per_col)`), so the last
+/// column is never left with a single orphan character.
+fn balanced_cells(cells: &[VChar], per_col: usize) -> Vec<Vec<VChar>> {
+    if cells.is_empty() {
+        return Vec::new();
+    }
+    let per = per_col.max(1);
+    let cols = cells.len().div_ceil(per);
+    let base = cells.len() / cols;
+    let rem = cells.len() % cols;
+    let mut out = Vec::with_capacity(cols);
+    let mut at = 0;
+    for i in 0..cols {
+        let n = base + usize::from(i < rem);
+        out.push(cells[at..at + n].to_vec());
+        at += n;
+    }
+    out
+}
+
+/// 笺注: the clickable link list under a vertical letter (horizontal type, vermilion).
+fn feather_notes(notes: &[Note], look: &LinkLook) -> Option<El> {
+    if notes.is_empty() {
+        return None;
+    }
+    let red = 0xB23A2Au32;
+    let mut rows = col().w_full().mt(4.0).gap(5.0);
+    for note in notes {
+        let shown = note.text();
+        let len = shown.len();
+        let link = Link::new(0..len, note.url.clone())
+            .href(note.url.clone())
+            .hover(link_paint(look))
+            .pressed(link_paint(look))
+            .focused(LinkPaint::new().color(look.hover).underline(look.hover_underline));
+        let t = text(shown)
+            .font(st(11.5, 500.0, FEA_KAI).lh(17.0).tracking(0.3))
+            .color(look.color)
+            .wrap()
+            .spans(vec![Span::new(0, len).color(look.color).underline(look.underline)])
+            .link(link)
+            .on_link(open_link)
+            .grow(1.0);
+        rows = rows.child(
+            row().w_full().items_start().gap(8.0)
+                .child(txt(note.badge(), st(12.0, 500.0, FEA_KAI), hex(0x9E2B25)))
+                .child(t),
+        );
+    }
+    Some(
+        col().w_full().mt(14.0)
+            .child(el().w_full().h(1.0).fill(alpha(red, 0.20)))
+            .child(
+                row().mt(8.0).gap(6.0).items_center()
+                    .child(txt("笺注", st(14.0, 400.0, FEA_BRUSH).tracking(1.2), hex(0x9E2B25)))
+                    .child(txt("· 所附链接，点按可开", st(10.0, 500.0, FEA_KAI).tracking(0.8), hex(0x8A755C))),
+            )
+            .child(rows),
+    )
+}
+
+fn card_feather(letter: &Letter, text: &layout::FeatherText, plan: FeatherPlan, cx: &Cx<Envelope>) -> El {
+    let red = hex(0xB23A2A);
+    let look = link_look(Theme::Feather);
+    let area_h = plan.area_h;
+    // Measured header/footer keep the column area inside the screen; the middle scrolls if
+    // the notes still need more room than the card has.
+    let header_h = cx.layout_size("card-header").map_or(38.0, |s| s[1]);
+    let footer_h = cx.layout_size("card-footer").map_or(58.0, |s| s[1]);
+    let middle_max = (plan.max_height - 2.0 - header_h - 10.0 - 1.0 - footer_h).max(120.0);
+
     let sign_text: Vec<char> = format!("{}谨启", letter.sender).chars().filter(|c| !c.is_whitespace()).collect();
-
-    let area_h = 350.0;
-    // (width, column) left to right; widths drive both the cells and the 朱丝栏 rules.
-    let mut cols: Vec<(f32, El)> = Vec::new();
-
-    // Leftmost: signature block with the vermilion seal overlapping it.
+    let seal_y = (area_h - 84.0).max(40.0);
+    // Leftmost: signature block with the vermilion seal near the foot of the columns.
     let sign_block = el().key("han-sign")
         .w(76.0)
         .h(area_h)
@@ -1704,7 +1913,7 @@ fn card_feather(letter: &Letter) -> El {
                 .child(vertical_chars(&sign_text, st(21.0, 500.0, FEA_KAI).tracking(1.6), hex(0x3A2F24), 7.0)),
         )
         .child(
-            el().absolute(8.0, 266.0).size(58.0, 58.0).radius(4.0).rotate(-0.07).center()
+            el().absolute(8.0, seal_y).size(58.0, 58.0).radius(4.0).rotate(-0.07).center()
                 .fill(red)
                 .shadow(3.0, 6.0, Color::BLACK.alpha(0.25))
                 .child(
@@ -1712,31 +1921,32 @@ fn card_feather(letter: &Letter) -> El {
                         .child(txt("信", st(36.0, 400.0, FEA_BRUSH), hex(0xF7EEDC))),
                 ),
         );
-    cols.push((76.0, sign_block));
 
-    chunks.reverse();
-    for chunk in &chunks {
+    // (width, column) left to right; widths drive both the cells and the 朱丝栏 rules.
+    let mut cols: Vec<(f32, El)> = vec![(layout::FEA_SIGN_W, sign_block)];
+    for chunk in balanced_cells(&text.cells, plan.per_col).iter().rev() {
         cols.push((
-            36.0,
-            vertical_chars(chunk, st(15.5, 400.0, FEA_KAI).tracking(0.8), hex(0x2C2720), 7.0),
+            layout::FEA_BODY_COL_W,
+            vertical_cells(chunk, st(15.5, 400.0, FEA_KAI).tracking(0.8), hex(0x2C2720), hex(0x9E2B25), 7.0),
         ));
     }
-    // Rightmost: title column(s), 8 characters per column, in brush script.
-    let title_chunks: Vec<Vec<char>> = if title_chars.is_empty() {
-        Vec::new()
-    } else {
-        title_chars.chunks(8).map(|c| c.to_vec()).collect()
-    };
+    // Rightmost: title column(s) in brush script, filled from the right edge inward.
+    let title_chars: Vec<char> = text.title.chars().collect();
+    let title_chunks: Vec<Vec<char>> = title_chars
+        .chunks(plan.title_per_col.max(1))
+        .map(|c| c.to_vec())
+        .collect();
     for chunk in title_chunks.iter().rev() {
         cols.push((
-            44.0,
+            layout::FEA_TITLE_COL_W,
             vertical_chars(chunk, st(30.0, 400.0, FEA_BRUSH).tracking(1.6), hex(0x211D18), 4.0),
         ));
     }
 
-    let total_w: f32 = cols.iter().map(|(w, _)| *w).sum::<f32>().max(1.0);
-    let mut area = el().size(total_w, area_h);
-    // 朱丝栏: faint vermilion rules between the columns.
+    let total_w = plan.total_w;
+    // Explicit LTR: when the scroll viewport runs RTL the area must keep its column order
+    // (signature leftmost, title rightmost) so the right edge is the start of the letter.
+    let mut area = el().dir(Direction::Ltr).size(total_w, area_h);
     let mut x = 0.0;
     for (i, (w, _)) in cols.iter().enumerate() {
         x += *w;
@@ -1755,34 +1965,66 @@ fn card_feather(letter: &Letter) -> El {
     }
     area = area.child(row_el);
 
-    let mut inner = col().w_full().gap(0.0).px(26.0).py(18.0);
-    inner = inner.child(
-        row().w_full().justify_between().items_center()
-            .child(
-                row().gap(7.0).items_center()
-                    .child(txt("尺素", st(16.0, 400.0, FEA_BRUSH).tracking(1.6), hex(0x9E2B25)))
-                    .child(txt("· 已启封", st(10.0, 500.0, FEA_KAI).tracking(1.4), hex(0x8A755C))),
-            )
-            .child(txt(format!("{} {}", letter.date, letter.time), st(10.5, 500.0, FEA_NUM).tracking(1.0), hex(0x8A755C))),
-    );
-    inner = inner.child(el().w_full().h(1.0).fill(alpha(0xB23A2A, 0.24)).mt(9.0));
-    inner = inner.child(col().mt(14.0).w_full().items_center().child(area));
-    inner = inner.child(el().w_full().h(1.0).fill(alpha(0xB23A2A, 0.22)).mt(6.0));
-    inner = inner.child(
-        row().mt(10.0).w_full().justify_between().items_center()
-            .child(txt("轻点空白处合笺 · Esc 亦可", st(11.0, 500.0, FEA_KAI).tracking(0.8), hex(0x857056)))
-            .child(close_button(
-                "合笺",
-                st(11.5, 500.0, FEA_KAI).tracking(1.8),
-                hex(0x8E2420),
-                alpha(0x9E2B25, 0.6),
-                None,
-                2.0,
-            )),
-    );
+    // Centre the column block when it fits. When it is wider than the card, the scroll
+    // viewport runs right-to-left: offset 0 sits at the right edge, so the letter opens on
+    // its first (rightmost) columns and swipes leftwards through the rest.
+    let area_box = if plan.h_scroll {
+        col().key("feather-columns-scroll")
+            .w_full()
+            .dir(Direction::Rtl)
+            .hit()
+            .scroll_x()
+            .scroll_x_wheel(true)
+            .scroll_edge_fade(18.0)
+            .child(area)
+    } else {
+        col().key("feather-columns").w_full().items_center().child(area)
+    };
 
-    el().key("card-feather")
-        .w(500.0)
+    let mut middle = col().w_full().px(26.0).pt(14.0).pb(6.0).child(area_box);
+    if let Some(notes) = feather_notes(&text.notes, &look) {
+        middle = middle.child(notes);
+    }
+    let middle_scroll = col().key("card-body-scroll")
+        .w_full()
+        .max_h(middle_max)
+        .hit()
+        .scroll(ScrollSpec::default())
+        .scroll_edge_fade(18.0)
+        .child(middle);
+
+    let header = row().key("card-header").w_full().justify_between().items_center().px(26.0).pt(18.0)
+        .hit()
+        .wheel_scrolls("card-body-scroll")
+        .child(
+            row().gap(7.0).items_center()
+                .child(txt("尺素", st(16.0, 400.0, FEA_BRUSH).tracking(1.6), hex(0x9E2B25)))
+                .child(txt("· 已启封", st(10.0, 500.0, FEA_KAI).tracking(1.4), hex(0x8A755C))),
+        )
+        .child(txt(format!("{} {}", letter.date, letter.time), st(10.5, 500.0, FEA_NUM).tracking(1.0), hex(0x8A755C)));
+
+    let hint = match (plan.h_scroll, plan.v_scroll) {
+        (true, true) => "左右滑动展读 · 上下滚动看笺注 · 轻点空白处合笺",
+        (true, false) => "左右滑动展读 · 轻点空白处合笺 · Esc 亦可",
+        (false, true) => "滚动展读 · 轻点空白处合笺 · Esc 亦可",
+        (false, false) => "轻点空白处合笺 · Esc 亦可",
+    };
+    let footer = row().key("card-footer").w_full().justify_between().items_center().px(26.0).pt(10.0).pb(18.0)
+        .hit()
+        .wheel_scrolls("card-body-scroll")
+        .child(txt(hint, st(11.0, 500.0, FEA_KAI).tracking(0.8), hex(0x857056)))
+        .child(close_button(
+            "合笺",
+            st(11.5, 500.0, FEA_KAI).tracking(1.8),
+            hex(0x8E2420),
+            alpha(0x9E2B25, 0.6),
+            None,
+            2.0,
+        ));
+
+    col().key("card-feather")
+        .w(plan.width)
+        .max_h(plan.max_height)
         .padding(1.0)
         .radius(4.0)
         .linear_gradient(
@@ -1795,8 +2037,7 @@ fn card_feather(letter: &Letter) -> El {
         )
         .shadow(32.0, 58.0, Color::BLACK.alpha(0.58))
         .child(
-            inner
-                .radius(3.0)
+            col().w_full().radius(3.0)
                 .linear_gradient(
                     2.9,
                     &[
@@ -1804,7 +2045,12 @@ fn card_feather(letter: &Letter) -> El {
                         (0.58, hex(0xF1E7D2)),
                         (1.0, hex(0xE8DABE)),
                     ],
-                ),
+                )
+                .child(header)
+                .child(el().w_full().px(26.0).mt(9.0).child(el().w_full().h(1.0).fill(alpha(0xB23A2A, 0.24))))
+                .child(middle_scroll)
+                .child(el().w_full().px(26.0).child(el().w_full().h(1.0).fill(alpha(0xB23A2A, 0.22))))
+                .child(footer),
         )
 }
 
@@ -1863,6 +2109,24 @@ pub fn scene_open(theme: Theme) -> impl Fn(&mut Envelope) {
     }
 }
 
+fn scene_open_with(letter: Letter) -> impl Fn(&mut Envelope) {
+    move |s: &mut Envelope| {
+        s.current = Some(letter.clone());
+        s.phase = Phase::Open;
+        s.anim_start = None;
+        s.now = 0.0;
+        s.flags.showing.store(true, Ordering::SeqCst);
+    }
+}
+
+pub fn scene_long(theme: Theme) -> impl Fn(&mut Envelope) {
+    scene_open_with(crate::model::long_sample_letter(theme))
+}
+
+pub fn scene_scroll(theme: Theme) -> impl Fn(&mut Envelope) {
+    scene_open_with(crate::model::scroll_sample_letter(theme))
+}
+
 pub fn scene_fly(theme: Theme) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
         let l = crate::model::sample_letter(theme);
@@ -1885,6 +2149,21 @@ pub fn scene_opening(theme: Theme) -> impl Fn(&mut Envelope) {
     }
 }
 
+fn scene_closing_with(letter: Letter) -> impl Fn(&mut Envelope) {
+    move |s: &mut Envelope| {
+        s.current = Some(letter.clone());
+        s.phase = Phase::Closing;
+        // Pinned start at virtual t=0 so `--frames` samples the effect from its first frame.
+        s.anim_start = Some(0.0);
+        s.now = 0.0;
+        s.flags.showing.store(true, Ordering::SeqCst);
+    }
+}
+
+pub fn scene_closing_long(theme: Theme) -> impl Fn(&mut Envelope) {
+    scene_closing_with(crate::model::long_sample_letter(theme))
+}
+
 pub fn scene_closing(theme: Theme) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
         let l = crate::model::sample_letter(theme);
@@ -1904,6 +2183,12 @@ pub const SCENES: &[(&str, fn(&mut Envelope))] = &[
     ("open-signal", |s| scene_open(Theme::Signal)(s)),
     ("open-parchment", |s| scene_open(Theme::Parchment)(s)),
     ("open-feather", |s| scene_open(Theme::Feather)(s)),
+    ("long-signal", |s| scene_long(Theme::Signal)(s)),
+    ("long-parchment", |s| scene_long(Theme::Parchment)(s)),
+    ("long-feather", |s| scene_long(Theme::Feather)(s)),
+    ("scroll-signal", |s| scene_scroll(Theme::Signal)(s)),
+    ("scroll-parchment", |s| scene_scroll(Theme::Parchment)(s)),
+    ("scroll-feather", |s| scene_scroll(Theme::Feather)(s)),
     ("fly-signal", |s| scene_fly(Theme::Signal)(s)),
     ("fly-parchment", |s| scene_fly(Theme::Parchment)(s)),
     ("fly-feather", |s| scene_fly(Theme::Feather)(s)),
@@ -1913,6 +2198,9 @@ pub const SCENES: &[(&str, fn(&mut Envelope))] = &[
     ("close-signal", |s| scene_closing(Theme::Signal)(s)),
     ("close-parchment", |s| scene_closing(Theme::Parchment)(s)),
     ("close-feather", |s| scene_closing(Theme::Feather)(s)),
+    ("close-long-signal", |s| scene_closing_long(Theme::Signal)(s)),
+    ("close-long-parchment", |s| scene_closing_long(Theme::Parchment)(s)),
+    ("close-long-feather", |s| scene_closing_long(Theme::Feather)(s)),
 ];
 
 #[cfg(test)]
@@ -2044,6 +2332,204 @@ mod tests {
         let mut tx = Tx::default();
         assert!(!poll(&mut e, 100.0 + FLIGHT_SECS + 0.016, &mut tx));
         assert!(!tx.request_poll);
+    }
+
+    // ---- Opened card: adaptive size, scrolling and links -------------------------------
+
+    use rune::{Env, Runtime};
+
+    fn open_runtime(letter: Letter, w: f32, h: f32) -> Runtime<Envelope> {
+        let mut e = env();
+        e.current = Some(letter);
+        e.phase = Phase::Open;
+        let mut rt = Runtime::new(e, |s: &Envelope, cx: &mut Cx<Envelope>| view(s, cx), (w, h), Env::new(true, 1.0));
+        rt.frame(0.0);
+        rt.frame(0.016);
+        rt.frame(0.016);
+        rt
+    }
+
+    fn rect_of(rt: &Runtime<Envelope>, key: &str) -> [f32; 4] {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some(key))
+            .unwrap_or_else(|| panic!("missing element {key:?}"))
+            .rect
+    }
+
+    fn card_rect(rt: &Runtime<Envelope>) -> [f32; 4] {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with("card-")))
+            .expect("card element")
+            .rect
+    }
+
+    fn scroll_offsets(rt: &Runtime<Envelope>) -> (f32, f32) {
+        rt.elements()
+            .into_iter()
+            .filter(|e| e.text.is_some())
+            .fold((0.0f32, 0.0f32), |(x, y), e| (x.max(e.scrolled[0].abs()), y.max(e.scrolled[1].abs())))
+    }
+
+    fn scroll_offset(rt: &Runtime<Envelope>) -> f32 {
+        scroll_offsets(rt).1
+    }
+
+    /// Far more text than a single screen at the table width: every theme has to scroll.
+    fn huge_letter(theme: Theme) -> Letter {
+        let mut l = crate::model::scroll_sample_letter(theme);
+        l.body = format!("{0}\n\n{0}\n\n{0}", l.body);
+        l
+    }
+
+    fn link_letter(theme: Theme) -> Letter {
+        let mut l = sample_letter(theme);
+        l.title = "链接测试：三个来源".to_string();
+        l.body = "先看 [Polaris 文档](https://polaris.shopify.com) 与 https://www.shapeof.ai。\n\n再看 https://ai.engineer/speakers/dax-raad".to_string();
+        l
+    }
+
+    #[test]
+    fn cards_fit_the_window_and_scroll_their_body() {
+        for theme in [Theme::Signal, Theme::Parchment, Theme::Feather] {
+            let letter = huge_letter(theme);
+            for (w, h) in [(1728.0f32, 1117.0f32), (1280.0, 700.0), (960.0, 640.0)] {
+                let mut rt = open_runtime(letter.clone(), w, h);
+                let card = card_rect(&rt);
+                assert!(card[0] >= 0.0 && card[1] >= 0.0, "{theme:?} {w}x{h}: card {card:?} left the top/left edge");
+                assert!(card[0] + card[2] <= w + 0.5, "{theme:?} {w}x{h}: card {card:?} wider than the screen");
+                assert!(card[1] + card[3] <= h + 0.5, "{theme:?} {w}x{h}: card {card:?} taller than the screen");
+                let close = rect_of(&rt, "close-btn");
+                assert!(close[1] + close[3] <= card[1] + card[3] + 0.5, "{theme:?} {w}x{h}: close button below the card");
+                assert!(close[0] + close[2] <= card[0] + card[2] + 0.5, "{theme:?} {w}x{h}: close button outside the card");
+
+                // 尺素 scrolls a sideways-overflowing column block with a horizontal swipe;
+                // the other two themes scroll the body vertically with the wheel.
+                let scroll = rect_of(&rt, "card-body-scroll");
+                let (cx, cy) = (scroll[0] + scroll[2] / 2.0, scroll[1] + scroll[3] / 2.0);
+                let (ox, oy);
+                if theme == Theme::Feather {
+                    for _ in 0..4 {
+                        rt.wheel_event(rune::WheelEvent::new(80.0, 0.0).at(cx, cy));
+                        rt.frame(0.016);
+                    }
+                    for _ in 0..24 {
+                        rt.frame(0.016);
+                    }
+                    (ox, oy) = scroll_offsets(&rt);
+                } else {
+                    for _ in 0..4 {
+                        rt.wheel(cx, cy, -80.0);
+                        rt.frame(0.016);
+                    }
+                    for _ in 0..24 {
+                        rt.frame(0.016);
+                    }
+                    (ox, oy) = scroll_offsets(&rt);
+                }
+                assert!(ox > 20.0 || oy > 20.0, "{theme:?} {w}x{h}: body did not scroll (x {ox}, y {oy})");
+                // Scrolling never moves the pinned close button off the card.
+                assert_eq!(rect_of(&rt, "close-btn"), close, "{theme:?}: close button scrolled away");
+            }
+        }
+    }
+
+    #[test]
+    fn wheel_over_header_scrolls_body_too() {
+        let letter = crate::model::scroll_sample_letter(Theme::Parchment);
+        let mut rt = open_runtime(letter, 1280.0, 700.0);
+        let header = rect_of(&rt, "card-header");
+        let (hx, hy) = (header[0] + header[2] / 2.0, header[1] + header[3] / 2.0);
+        for _ in 0..3 {
+            rt.wheel(hx, hy, -80.0);
+            rt.frame(0.016);
+        }
+        for _ in 0..24 {
+            rt.frame(0.016);
+        }
+        assert!(scroll_offset(&rt) > 20.0, "wheel over the pinned header should scroll the body");
+    }
+
+    #[test]
+    fn clicking_a_link_opens_the_browser_without_closing_the_card() {
+        for theme in [Theme::Signal, Theme::Parchment, Theme::Feather] {
+            let mut rt = open_runtime(link_letter(theme), 1728.0, 1117.0);
+            // Markdown links show only the label; its link id is the target URL.
+            rt.click("https://polaris.shopify.com");
+            rt.frame(0.016);
+            assert_eq!(rt.take_url_requests(), ["https://polaris.shopify.com"], "{theme:?}");
+            assert_eq!(rt.state.phase, Phase::Open, "{theme:?}: clicking a link must not close the card");
+            // A bare URL is a link too; the trailing "。" stays outside it.
+            rt.click("https://www.shapeof.ai");
+            rt.frame(0.016);
+            assert_eq!(rt.take_url_requests(), ["https://www.shapeof.ai"], "{theme:?}");
+            // Clicking the backdrop still closes the letter.
+            rt.pointer_move(12.0, 12.0);
+            rt.pointer_down(12.0, 12.0);
+            rt.pointer_up(12.0, 12.0);
+            rt.frame(0.016);
+            assert_eq!(rt.state.phase, Phase::Closing, "{theme:?}");
+        }
+    }
+
+    #[test]
+    fn close_button_still_works_after_scrolling() {
+        for theme in [Theme::Signal, Theme::Parchment, Theme::Feather] {
+            let letter = crate::model::scroll_sample_letter(theme);
+            let mut rt = open_runtime(letter, 1280.0, 700.0);
+            let scroll = rect_of(&rt, "card-body-scroll");
+            for _ in 0..3 {
+                rt.wheel(scroll[0] + scroll[2] / 2.0, scroll[1] + scroll[3] / 2.0, -80.0);
+                rt.frame(0.016);
+            }
+            for _ in 0..24 {
+                rt.frame(0.016);
+            }
+            rt.click("close-btn");
+            rt.frame(0.016);
+            assert_eq!(rt.state.phase, Phase::Closing, "{theme:?}");
+        }
+    }
+
+    #[test]
+    fn short_letters_keep_the_resting_width_and_do_not_scroll() {
+        for (theme, want_w) in [(Theme::Signal, 520.0), (Theme::Parchment, 500.0), (Theme::Feather, 500.0)] {
+            let letter = sample_letter(theme);
+            let plan = crate::layout::card_plan(&letter, 1728.0, 1117.0);
+            assert_eq!(plan.width, want_w, "{theme:?}");
+            let mut rt = open_runtime(letter, 1728.0, 1117.0);
+            let card = card_rect(&rt);
+            assert_eq!(card[2], want_w, "{theme:?}");
+            let scroll = rect_of(&rt, "card-body-scroll");
+            rt.wheel(scroll[0] + scroll[2] / 2.0, scroll[1] + scroll[3] / 2.0, -80.0);
+            rt.frame(0.016);
+            for _ in 0..10 {
+                rt.frame(0.016);
+            }
+            assert_eq!(scroll_offset(&rt), 0.0, "{theme:?}: a short letter should not scroll");
+        }
+    }
+
+    #[test]
+    fn opening_and_closing_animations_hold_the_card_centered() {
+        let letter = sample_letter(Theme::Signal);
+        for (phase, start) in [(Phase::Opening, None), (Phase::Closing, Some(0.0))] {
+            let mut e = env();
+            e.current = Some(letter.clone());
+            e.phase = phase;
+            e.anim_start = start;
+            e.now = 0.0;
+            let mut rt = Runtime::new(e, |s: &Envelope, cx: &mut Cx<Envelope>| view(s, cx), (1728.0, 1117.0), Env::new(true, 1.0));
+            rt.frame(0.0);
+            rt.frame(0.016);
+            let card = card_rect(&rt);
+            let cx = card[0] + card[2] / 2.0;
+            let cy = card[1] + card[3] / 2.0;
+            // Opening starts the card 44 pt below centre and settles upward; closing starts at rest.
+            assert!((cx - 864.0).abs() < 40.0, "{phase:?}: card centre x {cx} should stay near the window centre");
+            assert!((cy - 558.5).abs() < 70.0, "{phase:?}: card centre y {cy} should stay near the window centre");
+        }
     }
 
     #[test]

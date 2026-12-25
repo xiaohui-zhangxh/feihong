@@ -395,6 +395,40 @@ impl McpPresence {
     }
 }
 
+fn timed_letter(id_prefix: &str, theme: Theme, title: &str, body: &str) -> Letter {
+    let now = Utc::now().with_timezone(&Local);
+    let date = now.format("%Y.%m.%d").to_string();
+    let time = now.format("%H:%M").to_string();
+    let stamp = format!("{date} · {time}");
+    Letter {
+        id: format!("{id_prefix}-{}", now.timestamp_millis()),
+        theme,
+        icon: theme.default_icon().to_string(),
+        sender: "秘书".to_string(),
+        recipient: "老板".to_string(),
+        title: title.to_string(),
+        body: body.to_string(),
+        date,
+        time,
+        stamp,
+    }
+}
+
+/// A realistic long letter (mixed Chinese / Latin, several paragraphs, four links) used by
+/// the `long-*` headless scenes to check adaptive width and clickable links.
+pub fn long_sample_letter(theme: Theme) -> Letter {
+    let title = "交互体验学习：向 OpenCode / Shopify / AI UX 一手来源学，沉淀 2 个技能";
+    let body = "今晚读了 OpenCode（Dax Raad）把开发者工具当 B2C 做——打开第一眼要不同、把首次到价值的步骤删到最少、每两周从空环境走一遍首次体验；Shopify Polaris 的 interaction states / accessibility 焦点 / error messages；NN/g、Microsoft HAX、Google PAIR 与 Shape of AI 的 AI UX 模式。\n\n提炼成两个技能：`self-learning`（只学有影响力的一手来源并沉淀成技能）与 `interaction-ux`（交互成本、退出与恢复、键盘焦点进入/循环/返回、AI 上下文/引用/修正）。\n\n来源：https://ai.engineer/speakers/dax-raad · https://polaris.shopify.com · https://www.shapeof.ai · https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/";
+    timed_letter("long", theme, title, body)
+}
+
+/// A letter that is taller / wider than any screen on purpose, for the `scroll-*` scenes.
+pub fn scroll_sample_letter(theme: Theme) -> Letter {
+    let title = "本周学习备忘：交互体验、一手来源与两门课的下一步";
+    let body = "今晚读了 OpenCode（Dax Raad）把开发者工具当 B2C 做——打开第一眼要不同、把首次到价值的步骤删到最少、每两周从空环境走一遍首次体验；Shopify Polaris 的 interaction states / accessibility 焦点 / error messages；NN/g、Microsoft HAX、Google PAIR 与 Shape of AI 的 AI UX 模式。\n\n提炼成两个技能：`self-learning`（只学有影响力的一手来源并沉淀成技能）与 `interaction-ux`（交互成本、退出与恢复、键盘焦点进入/循环/返回、AI 上下文/引用/修正）。\n\n来源：https://ai.engineer/speakers/dax-raad · https://polaris.shopify.com · https://www.shapeof.ai · https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/\n\n补记一：学习仓库里已经开好 UX 与 UI 两门课，每晚 03:30 学一门课的一个主题，笔记直接写进课程目录；学完用飞鸿发一封短信，只写主题、两三句收获和链接，不写长汇报。\n\n补记二：交互体验优先于功能数量。看界面先问好不好用、交互成本高不高、能不能随时退出与恢复；操作位置沿用平台惯例，搜索常驻可见，筛选统一用弹层与同一套排版，批量态退出入口始终可见。\n\n补记三：一手来源清单继续按主题整理——OpenCode、Shopify Polaris、NN/g、Microsoft HAX、Google PAIR、Shape of AI；每篇只留能迁移的做法，过时的结论删掉，不把模型偏好当成用户想法。\n\n补记四：下周把这封长信当作滚动与版式回归样本：标题、正文、落款、朱印和底部按钮在任何窗口尺寸下都不能被挤出屏幕；链接要能直接点开浏览器。";
+    timed_letter("scroll", theme, title, body)
+}
+
 pub fn sample_letter(theme: Theme) -> Letter {
     let now = Utc::now().with_timezone(&Local);
     let date = now.format("%Y.%m.%d").to_string();

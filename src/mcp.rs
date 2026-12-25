@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use crate::model::{Flags, PortPolicy};
 use crate::server::{Deliver, OnChange};
 
-pub const APP_VERSION: &str = "0.5.0";
+pub const APP_VERSION: &str = "0.6.0";
 const MCP_PROTOCOL_DEFAULT: &str = "2025-06-18";
 const MCP_PROTOCOL_KNOWN: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -422,13 +422,13 @@ fn tool_definitions() -> Value {
                     },
                     "body": {
                         "type": "string",
-                        "description": "Letter body. Use \\n between paragraphs. Keep it concise; max 8000 characters. Shown on screen — no secrets."
+                        "description": "Letter body. Use \\n between paragraphs. Keep it concise; max 8000 characters. Links: bare http(s):// or www. URLs and Markdown [label](https://...) links become clickable in the opened letter and open the browser. Long letters widen the card and scroll inside it, never off the screen. Shown on screen — no secrets."
                     },
                     "theme": {
                         "type": "string",
                         "enum": ["signal", "parchment", "feather"],
                         "default": "parchment",
-                        "description": "Visual skin of the envelope. parchment (default): parchment paper, wax seal and ribbon — general / formal notes. signal: dark glass, cyan glow and lock ring — technical, releases, builds, automation, monitoring, engineering. feather: Chinese rice-paper vertical envelope with feather and red seal, opens to vertical writing read right to left — Chinese classical flavor, ceremonial or personal short notes (best under 60 Chinese characters)."
+                        "description": "Visual skin of the envelope. parchment (default): parchment paper, wax seal and ribbon — general / formal notes. signal: dark glass, cyan glow and lock ring — technical, releases, builds, automation, monitoring, engineering. feather: Chinese rice-paper vertical envelope with a red title slip and seal, opens to vertical writing read right to left — Chinese classical flavor, ceremonial or personal short notes (best under 60 Chinese characters; links move to a clickable 笺注 list under the columns)."
                     },
                     "icon": {
                         "type": "string",
@@ -641,7 +641,7 @@ const SETUP_TEMPLATE: &str = r#"# 飞鸿 Feihong · AI 接入与使用提示（/
 | 参数 | 必填 | 默认 | 说明 |
 |---|---|---|---|
 | `title` | 是 | — | 标题，一句话，≤200 字符 |
-| `body` | 否 | `""` | 正文，用 `\n` 分段，≤8000 字符 |
+| `body` | 否 | `""` | 正文，用 `\n` 分段，≤8000 字符。链接直接写 `https://…`、`www.…` 或 Markdown `[文字](https://…)`；短信用「光讯 / 羊皮纸」时链接在正文里可点击，用「尺素」时正文里显示为 ①② 并在下方「笺注」列出可点。长信会按内容自动加宽，超出屏幕时正文滚动，标题、落款与底部按钮始终可见 |
 | `theme` | 否 | `parchment` | 信封皮肤：见下表 |
 | `icon` | 否 | 随主题 | 邮票/信头上的小图标（emoji 或 1–2 个字）；默认 signal `✦`、parchment `⚜`、feather `信` |
 | `sender` | 否 | `AI 助手` | 寄信人；建议填你自己的名字（如 `OpenCode`、`Claude`） |
@@ -651,7 +651,9 @@ const SETUP_TEMPLATE: &str = r#"# 飞鸿 Feihong · AI 接入与使用提示（/
 `theme` 怎么选：
 - `parchment`（羊皮纸 · 火漆）：默认；日常、正式、通用消息。
 - `signal`（光讯 · 科技未来）：技术、发布、构建、自动化、监控、研发进展。
-- `feather`（尺素 · 飞鸽传书）：中国古风短笺，宣纸竖排从右往左读；适合仪式感、个人问候、中文短句，建议正文 ≤60 字。
+- `feather`（尺素 · 飞鸽传书）：中国古风短笺，宣纸竖排从右往左读；适合仪式感、个人问候、中文短句，建议正文 ≤60 字；长文会先让竖列变高、再加宽卡片，仍放不下时可左右滑动展读，链接列在下方「笺注」。
+
+**链接与长信**：标题或正文里的 `https://…` / `www.…` / `mailto:…` 以及 Markdown 链接 `[文字](https://…)` 会在拆信后变成可点击的链接（悬停高亮、手型光标，点击用默认浏览器打开，不会收起信）；句末标点不算链接的一部分。卡片宽度随内容自动调整（短笺保持原宽，长信最宽 720–760 pt，尺素最宽 1000 pt），高度不超过屏幕，超长正文在信纸内滚动或左右滑动，底部「收起 / 折起 / 合笺」按钮始终可见。写给 AI 的建议：链接给完整的 `https://` 地址或 `[文字](url)`，不要只写裸域名。
 
 返回值：`structuredContent.status` 为 `accepted`（已收下，马上弹出）。如果用户开了「免打扰时不接收」，会返回 `isError: true`、`status: "dnd"`，信件被直接拒绝（不弹出，也不暂存）；如果用户暂停了接收，会返回 `isError: true`、`status: "paused"`。
 
@@ -884,6 +886,8 @@ mod tests {
         assert!(md.contains("send_letter"));
         assert!(md.contains("feather"));
         assert!(md.contains("免打扰时不接收"));
+        assert!(md.contains("https://…"));
+        assert!(md.contains("笺注"));
         assert!(md.contains(&setup_prompt(7421)));
         let html = setup_html(7420, 7421);
         assert!(html.starts_with("<!doctype html>"));
