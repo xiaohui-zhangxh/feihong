@@ -5,6 +5,8 @@
 > **0.5.0 更新**：三套主题改为内置 OFL 开源字体，并打磨了信封 / 信纸的字体、排版与细节（羊皮纸双线框与花体首字母、尺素题签与朱丝栏、光讯 HUD 标签等）；第 1–3 节里关于系统字体与部分装饰元素的描述以第 8 节为准。
 >
 > **0.6.0 更新**：信纸里的链接可点击打开浏览器；卡片宽度随内容自适应，高度不超过屏幕，超长正文在信纸内滚动（第 9 节）。
+>
+> **0.7.0 更新**：自动播放（落定即打开 / 落定后 n 秒打开 / 打开后 n 秒自动消失）、屏幕位置（居中 + 四角落），以及 OpenCode 任务开始 / 结束自动递信插件（第 10 节）。
 
 ## 0. 两个大方向
 
@@ -143,3 +145,44 @@
 - 新增 27 个测试（共 51 个）：`richtext` 13、`layout` 8、`ui` Runtime 6；覆盖解析、尺寸计划、三套主题在 1728×1117 / 1280×700 / 960×640 下的屏幕边界、滚动、链接点击、空白收起、按钮、拆信 / 销毁居中。
 - 新快照：`long-*`（1728×1117 带链接长信）、`scroll-*`（1280×700 超长滚动）、`close-long-*`；`open-*` 短笺对照旧图仅时间文字变化。窄窗 760–900 pt、600 pt 高也手拍检查过底部渐隐与提示文案。
 - 边界：裸域名不识别；Markdown 行内反引号按普通字符显示；极长 URL 折行但仍可点；尺素竖排中拉丁单词逐字符竖排（中文竖排固有）；信纸不提供正文选中复制（只做链接命中，避免选择拖拽与点击冲突）。运行时测试用的是 Rune 的回退字体度量，真实内置字体下的最终边界与视觉以无头快照和实机截图为凭。
+
+
+## 10. 自动播放、屏幕位置与 OpenCode 任务通知（0.7.0，2026-12-25）
+
+### 10.1 需求与场景
+
+老板想要把飞鸿当成「屏幕消息自动播放」用：新信可以默认打开（不用点），或落定后 n 秒自动打开，看过 n 秒后自动消失；信封 / 信纸还能出现在屏幕四角或居中。直接用途是接 OpenCode 的 hook：任务开始时弹一封、任务结束时弹一封，直接打开显示在屏幕上，几秒后自己消失；场景是投到电视 / 显示器看剧时，不想要点击操作，也不想挡画面（角落位置）。
+
+### 10.2 参数：`auto_open` / `auto_close` / `position`
+
+- 三个字段都加在 `Letter` 与 TCP 协议、MCP `send_letter` 的输入 schema 里，默认值保持旧行为（不自动、不消失、居中）——现有调用方零改动。
+- `auto_open` 单位为秒，`0`（或布尔 `true`）表示落定即打开：完成 1.7 秒飞入后直接进入 0.8 秒拆信动画，不经过等待点击的 Resting；n>0 则从落定时刻（`rest_started`）起算 n 秒后进入 Opening。`auto_close` 从信纸进入 `Phase::Open`（`open_started`）起算，到点走 `request_close()` → 该主题的销毁特效 → 下一封或隐藏。范围 0–3600 秒，解析层拒绝负数、非数字与超限值（`auto_close` 不接受布尔）。
+- 为什么 `auto_close` 只从打开后起算：如果把关闭从到达起算，`auto_close: 5` 会让还没被用户看到的信封直接消失；定义成「可读时长」才不会出现「一封信没读就没了」。用户手动提前点开时，`auto_open` 倒计时自然取消（计时字段被清），`auto_close` 从实际打开时刻计算，行为一致。
+- 计时器全在 `poll(now, tx)` 里驱动。Rune 的帧循环在视图静止时会停掉（之前飞入动画踩过的约 1.57 秒停帧坑）：`Resting` 有 `auto_open` 或 `Open` 有 `auto_close` 时，`poll` 必须继续返回 `true` 并每帧 `tx.request_poll()`。单测专门断言了 `tx.request_poll` 为真以及到点后相位切换。
+- 为什么不在 UI 线程用 `sleep` / `setTimeout`：Rune 的 `poll` 拿到的是统一时间轴 `now`，确定性可测；把计时做成状态字段，场景快照与单测可以直接控制 time 断言。
+
+### 10.3 位置：居中保持像素不变，四角落复用同一套布局
+
+- `Position` 五值：`center`（默认）、`top-left`、`top-right`、`bottom-left`、`bottom-right`；协议还接受下划线与大小写变体（`TOP_LEFT`）。
+- 居中路径保留原来的 `el().w_full().h_full().center().child(...)`，四角落用 `place(vw, vh, pos, child)` 的 flex `justify_start/end` + `items_start/end` 与安全边距（水平 `clamp(vw×3%, 24..48)`，垂直 `clamp(vh×5%, 40..56)`；垂直下限 40 避开菜单栏 / 刘海，水平下限 24 不贴边）。信封、信纸、滚动与点击命中区自动跟着走。
+- 动画的锚点要跟着位置走，否则飞入和销毁特效还留在屏幕正中：
+  - 飞入时的引导光点 / 素笺：`anchor_center(vw, vh, pos, env_w, env_h)` 算出信封最终中心点，用一个 600×600 的居中舞台把特效放在那里（`at_point`）。
+  - 拆信动画 `opening_stack`：信封按新的角落中心绝对定位；信纸用 `place` 和缩放 / 上移动画绑在信纸自身中心，围绕自己的中心放大而不是围绕窗口中心。
+  - 销毁特效 `closing_*`：整个粒子栈按 `card_center` 放到信纸中心；卡片的整窗外框 `origin` 设为 `(ax/vw, ay/vh)`，让压缩、倾倒、上浮围绕卡片自己。`card_center` 通过 `Cx::layout_size("card-<theme>")` 取实际渲染高度（还没布局时退回 `card_plan` 估算），因此自适应长信在角落也能从原位开始消散。
+- 旧版居中行为保持不变：改完后重拍 `rest-*` / `open-*` 与旧图对比，除时间文字外无差异；新增 `corner-*` 无头场景拍出 4 角落效果。
+- 角落卡片尺寸不额外缩小：自适应宽度上限已经保证卡片 ≤ 窗口宽 − 2×side_margin，边距 3% 比 side_margin（4.5%）更小，因此角落位置始终在屏幕内（测试在 1728×1117 / 1280×700 / 960×640 断言卡片都在屏幕内）。
+
+### 10.4 OpenCode hook：监听 `session.execution.*`，用 TCP 递信
+
+- 插件 `integrations/opencode/feihong-notify` 是一个 OpenCode v2 插件（`Plugin.define({ id, setup(ctx) })`），通过 `ctx.event.subscribe({ types: ["session.execution.started","session.execution.succeeded","session.execution.failed","session.execution.interrupted"] })` 拿到任务开始 / 结束，再按会话 ID 调 `ctx.session.get` 取标题、目录、代理、父会话；开始记时间戳，结束算用时并区分完成 / 失败（带错误消息）/ 中断（带原因）。
+- 为什么发信走 TCP 而不是 MCP：插件运行在 OpenCode 服务器进程里，TCP NDJSON 一行 JSON 就能发，不需要组 JSON-RPC 会话，也不会污染 MCP 客户端接入统计 / 亮灯；端口识别按 `FEIHONG_PORT` → 飞鸿配置的固定端口 → 7420–7432 扫描，收到含 `ok` / `status` 的回复就停，飞鸿没开、免打扰或暂停时静默跳过，不影响任务本身。
+- 为什么用 `session.execution.*` 而不是 `session.idle` 或 prompt hook：`session.execution.started` 对应一次任务执行开始（每次用户发消息触发一轮），`succeeded/failed/interrupted` 对应结束的三种结果，比 `session.idle`（在换模型等无工作实际时也会发）更准确；prompt hook 只能看到用户输入，看不到结束与结果。
+- **踩坑：插件按 location 多实例加载导致重复发信**。第一次接上后 `opencode run` 测试，日志显示 OpenCode 为每个打开过的目录各调用了一次 `setup`（几十个实例），这些实例的 `ctx.event.subscribe` 都会收到同一条事件，结果同一事件发出 10+ 封重复信。修复：模块级 `globalThis.__feihongNotifyListener` 共享一份监听与 `refs` 引用计数，只有第一个实例订阅事件流，其它实例复用并在卸载时递减；实测一次任务开始 / 结束各只发一封。
+- 默认值：开始主题 `signal`、结束 `parchment`，`auto_open: 0`，开始停 4 秒、结束停 8 秒，默认右上角；本机在 `opencode.json` 中配置 `startPosition: "top-right"`、`endPosition: "center"`，开始通知不打断，完成通知居中提示。子代理默认不通知（`parentID` 检查），可由 `notifySubagents` 打开。
+- 插件用 `auto_open` + `auto_close` + `position` 三个新参数，所以 0.7.0 是它的最低飞鸿版本；插件单独放在仓库 `integrations/opencode/feihong-notify`，不随 `.app` 打包（它属于 OpenCode 客户端配置，不应由应用安装器改用户的 OpenCode 配置）。
+
+### 10.5 验证与边界
+
+- 单测从 51 增至 60：自动播放 5 个（落定即开、等 n 秒、关闭计时、手动点开提前取消 auto_open 仍算 auto_close、无计时不轮询）+ 位置 5 个（开放卡片五位置、静止信封五位置、拆信 / 销毁保持角落锚点、居中动画保持）；服务端解析与 MCP schema 断言同步更新。
+- 实机验证自动播放：TCP 发 `position: "bottom-right"`、`auto_open: 0`、`auto_close: 3` 的羊皮纸信，2.7 秒时截图确认右下角已自动打开，8 秒后同角落已消失；OpenCode `opencode run` 实测开始、完成各弹一封并自动收起（右上 / 居中）。
+- 边界：自动播放仍有飞入 1.7 秒与拆信 0.8 秒动画（不是瞬显）；`auto_open` 的 n 从落定起算；`auto_close` 只在打开后计时；自动打开与手动点击可随时互相覆盖（手动拆开即取消等待，手动点空白 / Esc 随时提前收起）；`position` 每封独立，队列中的下一封按自己的位置开始。

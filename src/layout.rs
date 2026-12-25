@@ -20,6 +20,12 @@ pub fn edge_margin(vh: f32) -> f32 {
     (vh * 0.055).clamp(28.0, 72.0)
 }
 
+/// Inset from the display edges for a card / envelope anchored to a corner: close enough
+/// to read as a corner, far enough to clear the menu bar, Dock and rounded display corners.
+pub fn corner_margin(vw: f32, vh: f32) -> (f32, f32) {
+    ((vw * 0.03).clamp(24.0, 48.0), (vh * 0.05).clamp(40.0, 56.0))
+}
+
 /// Tallest an opened card may ever be at this window height.
 pub fn max_card_height(vh: f32) -> f32 {
     (vh - 2.0 * edge_margin(vh)).max(MIN_CARD_H)

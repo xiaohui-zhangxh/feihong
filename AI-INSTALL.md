@@ -147,6 +147,32 @@ curl -fsS -X POST http://127.0.0.1:7421/mcp \
 
 如果返回 `isError` / `status: "dnd"`：用户在顶部状态栏飞鸿菜单里勾选了「免打扰时不接收」，请用户取消勾选后再发送，不要循环重试。
 
+## 5.（可选）OpenCode 任务开始 / 结束自动通知
+
+仅当用户正在用 OpenCode，并且希望每次任务开始 / 结束时屏幕自动弹出一封信（自动打开、几秒后自动消失）时，才做这一步；改 OpenCode 配置前先备份，按用户当前配置合并，不要覆盖其它设置。
+
+1. 装插件（一个文件）：
+
+   ```sh
+   mkdir -p ~/.config/opencode/plugins/feihong-notify
+   curl -fsSL https://raw.githubusercontent.com/xiaohui-zhangxh/feihong/main/integrations/opencode/feihong-notify/index.ts \
+     -o ~/.config/opencode/plugins/feihong-notify/index.ts
+   ```
+
+2. 在 `~/.config/opencode/opencode.json` 的 `plugins` 数组里加入（保留已有插件）：
+
+   ```json
+   {
+     "package": "./plugins/feihong-notify",
+     "options": {
+       "position": "top-right",
+       "autoClose": 6
+     }
+   }
+   ```
+
+3. 保存后 OpenCode 会自动热加载。之后任务开始 / 结束时会自动递信：默认右上角、`auto_open: 0`（落定即打开）、几秒后自动收起；可加 `startPosition` / `endPosition`（例如完成信居中）或 `startAutoClose` / `endAutoClose`。插件说明见 https://github.com/xiaohui-zhangxh/feihong/tree/main/integrations/opencode/feihong-notify
+
 ## 常见情况
 
 | 情况 | 处理 |
@@ -157,4 +183,4 @@ curl -fsS -X POST http://127.0.0.1:7421/mcp \
 | 客户端里看不到 `send_letter` | 先 `curl` 上面的 `tools/list` 确认 MCP 服务正常（正常说明只需重载客户端或新开会话）；再检查 `opencode mcp list` / `claude mcp get feihong` |
 | 菜单里的「● MCP」亮灯 | 最近 60 秒有 MCP 请求时亮灯，状态栏信封图标右上角会出现小圆点；调用成功后菜单会显示「已接入 N 个 AI 客户端」 |
 | 端口不是 7421 | 正常现象：默认自动端口（TCP 从 7420、MCP 从 7421 起，被占用就加一）；一律以 `/health` 返回的 `MCP_URL` 为准 |
-| 用户想卸载 | 先退出飞鸿（菜单「退出飞鸿」），把 `/Applications/飞鸿.app` 拖进废纸篓；可选删除 `~/Library/Application Support/Feihong` |
+| 用户想卸载 | 先退出飞鸿（菜单「退出飞鸿」），把 `/Applications/飞鸿.app` 拖进废纸篓；可选删除 `~/Library/Application Support/Feihong`；若装过 OpenCode 插件，再删 `~/.config/opencode/plugins/feihong-notify` 并从 `opencode.json` 的 `plugins` 去掉对应项 |

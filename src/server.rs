@@ -272,7 +272,23 @@ pub fn letter_from_object(obj: &serde_json::Map<String, Value>) -> Result<Letter
         .filter(|s| !s.is_empty() && s.chars().count() <= 64)
         .map(str::to_string)
         .unwrap_or_else(new_id);
-    Ok(Letter::new(
+    let position = match obj.get("position") {
+        None | Some(Value::Null) => crate::model::Position::Center,
+        Some(Value::String(raw)) => crate::model::Position::parse(raw).ok_or_else(|| {
+            format!(
+                "unknown position: {raw} (expected center | top-left | top-right | bottom-left | bottom-right)"
+            )
+        })?,
+        Some(_) => {
+            return Err(
+                "position must be a string: center | top-left | top-right | bottom-left | bottom-right"
+                    .to_string(),
+            )
+        }
+    };
+    let auto_open = parse_auto_secs(obj.get("auto_open"), "auto_open", true)?;
+    let auto_close = parse_auto_secs(obj.get("auto_close"), "auto_close", false)?;
+    let mut letter = Letter::new(
         id,
         theme,
         icon,
@@ -281,7 +297,35 @@ pub fn letter_from_object(obj: &serde_json::Map<String, Value>) -> Result<Letter
         title.to_string(),
         body.to_string(),
         sent_at,
-    ))
+    );
+    letter.position = position;
+    letter.auto_open = auto_open;
+    letter.auto_close = auto_close;
+    Ok(letter)
+}
+
+/// Parse an optional time in seconds (`0..=MAX_AUTO_SECS`). `auto_open` also accepts a bool:
+/// `true` means open as soon as the envelope lands, `false` means wait for a click.
+fn parse_auto_secs(value: Option<&Value>, key: &str, allow_bool: bool) -> Result<Option<f64>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Bool(true)) if allow_bool => Ok(Some(0.0)),
+        Some(Value::Bool(false)) if allow_bool => Ok(None),
+        Some(Value::Number(n)) => {
+            let secs = n
+                .as_f64()
+                .ok_or_else(|| format!("{key} must be a number of seconds"))?;
+            if !secs.is_finite() || secs < 0.0 || secs > crate::model::MAX_AUTO_SECS {
+                return Err(format!(
+                    "{key} must be between 0 and {} seconds",
+                    crate::model::MAX_AUTO_SECS
+                ));
+            }
+            Ok(Some(secs))
+        }
+        Some(_) if allow_bool => Err(format!("{key} must be a number of seconds or boolean")),
+        Some(_) => Err(format!("{key} must be a number of seconds")),
+    }
 }
 
 pub fn new_id() -> String {
@@ -337,6 +381,64 @@ mod tests {
         assert_eq!(l.recipient, "老板");
         assert_eq!(l.body, "第一行\n第二行");
         assert_eq!(l.date, "2026.12.25");
+        assert_eq!(l.position, crate::model::Position::Center);
+        assert_eq!(l.auto_open, None);
+        assert_eq!(l.auto_close, None);
+    }
+
+    #[test]
+    fn parses_position_and_auto_play_options() {
+        let out = Arc::new(Mutex::new(Vec::new()));
+        let flags = Flags::new();
+        let reply = process_line(
+            r#"{"title":"自动播放","auto_open":0,"auto_close":8.5,"position":"bottom-right"}"#,
+            &deliver_into(out.clone()),
+            &flags,
+        );
+        assert!(reply.contains(r#""ok":true"#), "{reply}");
+        {
+            let letters = out.lock().unwrap();
+            let l = &letters[0];
+            assert_eq!(l.position, crate::model::Position::BottomRight);
+            assert_eq!(l.auto_open, Some(0.0));
+            assert_eq!(l.auto_close, Some(8.5));
+        }
+
+        let reply = process_line(
+            r#"{"title":"等待后打开","auto_open":3,"position":"top_left"}"#,
+            &deliver_into(out.clone()),
+            &flags,
+        );
+        assert!(reply.contains(r#""ok":true"#), "{reply}");
+        {
+            let letters = out.lock().unwrap();
+            assert_eq!(letters[1].auto_open, Some(3.0));
+            assert_eq!(letters[1].position, crate::model::Position::TopLeft);
+        }
+
+        // `auto_open: true` is shorthand for "open as soon as it lands"; false waits for a click.
+        let reply = process_line(r#"{"title":"布尔","auto_open":true}"#, &deliver_into(out.clone()), &flags);
+        assert!(reply.contains(r#""ok":true"#), "{reply}");
+        assert_eq!(out.lock().unwrap()[2].auto_open, Some(0.0));
+        let reply = process_line(r#"{"title":"布尔假","auto_open":false}"#, &deliver_into(out.clone()), &flags);
+        assert!(reply.contains(r#""ok":true"#), "{reply}");
+        assert_eq!(out.lock().unwrap()[3].auto_open, None);
+        for (raw, pos) in [
+            ("center", crate::model::Position::Center),
+            ("top-right", crate::model::Position::TopRight),
+            ("TOP_LEFT", crate::model::Position::TopLeft),
+            ("bottom-left", crate::model::Position::BottomLeft),
+        ] {
+            let reply = process_line(
+                &format!(r#"{{"title":"角落","position":"{raw}"}}"#),
+                &deliver_into(out.clone()),
+                &flags,
+            );
+            assert!(reply.contains(r#""ok":true"#), "{raw}: {reply}");
+            let letters = out.lock().unwrap();
+            assert_eq!(letters.last().unwrap().position, pos, "{raw}");
+            drop(letters);
+        }
     }
 
     #[test]
@@ -359,6 +461,14 @@ mod tests {
             "{oops",
             r#"{"theme":"signal"}"#,
             r#"{"theme":"vaporwave","title":"x"}"#,
+            r#"{"title":"x","position":"diagonal"}"#,
+            r#"{"title":"x","position":42}"#,
+            r#"{"title":"x","auto_open":-1}"#,
+            r#"{"title":"x","auto_open":3601}"#,
+            r#"{"title":"x","auto_open":"soon"}"#,
+            r#"{"title":"x","auto_close":-0.5}"#,
+            r#"{"title":"x","auto_close":true}"#,
+            r#"{"title":"x","auto_close":4000}"#,
             r#"{"type":"email","title":"x"}"#,
         ] {
             let reply = process_line(bad, &d, &flags);

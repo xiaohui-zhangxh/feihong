@@ -1,6 +1,6 @@
 # 飞鸿 Feihong · 安装说明（未签名分发版）
 
-分发给同事 / 朋友的是 `dist/Feihong-0.6.0-macOS.dmg`（带封面的安装盘）与 `dist/Feihong-0.6.0-macOS.zip`，里面包含 `飞鸿.app`、`安装飞鸿.command` 与 `安装说明.txt`；DMG 窗口另有 `Applications` 快捷方式（拖进去即装）。本应用没有 Apple 开发者签名与公证，下载后 macOS 会因隔离属性（quarantine）拦截，常见提示：
+分发给同事 / 朋友的是 `dist/Feihong-0.7.0-macOS.dmg`（带封面的安装盘）与 `dist/Feihong-0.7.0-macOS.zip`，里面包含 `飞鸿.app`、`安装飞鸿.command` 与 `安装说明.txt`；DMG 窗口另有 `Applications` 快捷方式（拖进去即装）。本应用没有 Apple 开发者签名与公证，下载后 macOS 会因隔离属性（quarantine）拦截，常见提示：
 
 > 「飞鸿」已损坏，无法打开。你应该将它移到废纸篓。
 
@@ -8,7 +8,7 @@
 
 ## 方法一（推荐）：从 DMG 拖一下 + 清隔离属性
 
-1. 双击 `Feihong-0.6.0-macOS.dmg`，弹出带封面的安装窗口：左边「飞鸿」、右边「Applications」，中间是「拖动安装 / 一键复制到『应用程序』」的箭头；下方还有 `安装飞鸿.command` 与 `安装说明.txt`。
+1. 双击 `Feihong-0.7.0-macOS.dmg`，弹出带封面的安装窗口：左边「飞鸿」、右边「Applications」，中间是「拖动安装 / 一键复制到『应用程序』」的箭头；下方还有 `安装飞鸿.command` 与 `安装说明.txt`。
 2. 把「飞鸿」拖到右边的 `Applications` 文件夹（提示已存在时点「替换」）。
 3. 首次打开被拦截时，任选一种清理隔离属性：
    - **安装助手**：把 `安装飞鸿.command` 拖到桌面或从 zip 解压出来，右键 → 打开 → 弹窗再点打开；它会清除隔离属性、复制到 `/Applications/飞鸿.app`、校验并启动。
@@ -17,7 +17,7 @@
 
 ## 方法二：zip + 安装助手（或手动）
 
-1. 解压 `Feihong-0.6.0-macOS.zip`（不要在压缩包里直接双击），确认 `飞鸿.app`、`安装飞鸿.command`、`安装说明.txt` 在同一文件夹。
+1. 解压 `Feihong-0.7.0-macOS.zip`（不要在压缩包里直接双击），确认 `飞鸿.app`、`安装飞鸿.command`、`安装说明.txt` 在同一文件夹。
 2. 右键 `安装飞鸿.command` → 打开 → 弹窗再点打开（或终端输入 `bash ` 后把脚本拖进终端窗口回车）。
 3. 助手会依次：清除隔离属性 → 复制到 `/Applications/飞鸿.app` → 再清除隔离属性 → `codesign --verify` 自检 → `open` 启动。
 
@@ -64,6 +64,8 @@ cp -R 飞鸿.app /Applications/ && xattr -dr com.apple.quarantine /Applications/
 - 标题或正文里出现 `https://…`、`www.…`、`mailto:…` 或 Markdown `[文字](https://…)` 时，拆信后它们会显示为主题色的可点击链接：鼠标移上去有手型和浅色底，点一下用默认浏览器打开，信不会收起；Markdown 链接只显示文字，悬停可看完整地址。句末的句号 / 逗号不算链接。
 - 尺素（竖排）主题里，链接在竖列里显示为朱红 `①②…`，下方「笺注」区域横向列出完整地址，点「笺注」里的链接打开。
 - 信长了卡片会自动变宽（光讯最多 760 pt、羊皮纸 720 pt、尺素 1000 pt），但高度永远不会超过屏幕：放不下时标题和页脚固定，正文在信纸内滚动（底边渐隐提示还有内容，页脚提示会写「滚动阅读全文 / 滚动展读全文」）；尺素更长时列区可左右滑动（打开时停在最右的标题列），页脚按钮始终看得见。
+- 自动播放（给脚本 / AI 用）：发信时可以带 `auto_open`（落定后 n 秒自动打开，`0` = 落定即打开）、`auto_close`（信纸打开后 n 秒自动收起）和 `position`（`center` 或 `top-left` / `top-right` / `bottom-left` / `bottom-right`）。这样信会像屏幕通知一样自动弹开、几秒后自动消失；看剧时把位置设到角落就不挡画面。
+- OpenCode 任务通知：仓库 `integrations/opencode/feihong-notify` 是 OpenCode v2 插件，任务开始/结束自动发一封自动打开、自动消失的信（默认右上角；本机装好后开始信右上、完成信居中）。安装方式见该目录 `README.md` 与 `docs/guide.md`。
 
 ### 两个开关的区别
 
@@ -100,7 +102,7 @@ cp -R 飞鸿.app /Applications/ && xattr -dr com.apple.quarantine /Applications/
 
 - macOS 13+；**Apple Silicon（arm64）**，Intel 机器需要另行交叉编译（同样未签名，同样按本说明处理）。
 - 只监听 `127.0.0.1`（默认从 TCP 7420 / HTTP 7421 起自动选空闲端口），不联网、不需要账号、不收集数据。
-- 分发物：`dist/Feihong-0.6.0-macOS.dmg`（带封面、可拖动安装）与 `dist/Feihong-0.6.0-macOS.zip`（内容相同，另含 `Applications` 快捷方式仅在 DMG 中）。
+- 分发物：`dist/Feihong-0.7.0-macOS.dmg`（带封面、可拖动安装）与 `dist/Feihong-0.7.0-macOS.zip`（内容相同，另含 `Applications` 快捷方式仅在 DMG 中）。
 - 重新打包：`./scripts/build-app.sh`（构建 release、生成带图标的 `飞鸿.app`、装入安装助手与安装说明、打 zip，并用 dmgbuild 按 `packaging/dmg-settings.py` 生成带封面与拖动箭头的 dmg）。
 
 ## 给维护者：打包与验证命令
@@ -108,10 +110,10 @@ cp -R 飞鸿.app /Applications/ && xattr -dr com.apple.quarantine /Applications/
 ```sh
 cd feihong
 ./scripts/build-app.sh
-unzip -l dist/Feihong-0.6.0-macOS.zip
+unzip -l dist/Feihong-0.7.0-macOS.zip
 
 # 模拟下载隔离：给副本加上 quarantine 属性，再跑安装助手到临时目录验证
-cp -R dist/飞鸿-0.6.0-macOS/飞鸿.app /tmp/Feihong-test.app
+cp -R dist/飞鸿-0.7.0-macOS/飞鸿.app /tmp/Feihong-test.app
 xattr -w com.apple.quarantine "0083;00000000;Safari;" /tmp/Feihong-test.app
 # 把测试副本放入临时“安装包目录”，执行：
 FEIHONG_INSTALL_DIR=/tmp/env-install FEIHONG_NO_OPEN=1 bash packaging/安装飞鸿.command

@@ -1,6 +1,6 @@
 [package]
 name = "feihong"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2021"
 description = "飞鸿 Feihong — 一封从外太空飞来的中国古代书信：macOS 状态栏信封通知应用，内置给 AI 的 MCP 接口（Rust + Rune，原生 GPU 渲染）"
 license = "MIT"

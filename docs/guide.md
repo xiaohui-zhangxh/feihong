@@ -79,15 +79,15 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 
 | 文件 | 内容 |
 |---|---|
-| `dist/Feihong-0.6.0-macOS.dmg` | **带封面的安装盘**：宣纸质感封面、标题「飞鸿 FEIHONG」、从飞鸿指向 Applications 的虚线箭头与「拖动安装 / 一键复制到『应用程序』」提示；窗口内是 `飞鸿.app`、`Applications` 快捷方式（拖进去即装）、`安装飞鸿.command`、`安装说明.txt`。卷图标为飞鸿图标。由 `dmgbuild` 按 `packaging/dmg-settings.py` 生成（窗口 680×460，背景 `assets/dmg-background.png` + `@2x`）。 |
-| `dist/Feihong-0.6.0-macOS.zip` | `飞鸿.app` + `安装飞鸿.command` + `安装说明.txt`（UTF-8 文件名，保留可执行位） |
-| `dist/飞鸿-0.6.0-macOS/` | 同一份暂存目录 |
+| `dist/Feihong-0.7.0-macOS.dmg` | **带封面的安装盘**：宣纸质感封面、标题「飞鸿 FEIHONG」、从飞鸿指向 Applications 的虚线箭头与「拖动安装 / 一键复制到『应用程序』」提示；窗口内是 `飞鸿.app`、`Applications` 快捷方式（拖进去即装）、`安装飞鸿.command`、`安装说明.txt`。卷图标为飞鸿图标。由 `dmgbuild` 按 `packaging/dmg-settings.py` 生成（窗口 680×460，背景 `assets/dmg-background.png` + `@2x`）。 |
+| `dist/Feihong-0.7.0-macOS.zip` | `飞鸿.app` + `安装飞鸿.command` + `安装说明.txt`（UTF-8 文件名，保留可执行位） |
+| `dist/飞鸿-0.7.0-macOS/` | 同一份暂存目录 |
 
 实拍封面：`docs/verification/dmg-cover.png`。
 
 收件人照着 `安装说明.txt` 做即可，两种方式：
 
-1. **推荐：从 DMG 拖一下** —— 双击 `Feihong-0.6.0-macOS.dmg`，把窗口左边「飞鸿」拖到右边「Applications」，首次打开被拦截时运行 `安装飞鸿.command`（右键 → 打开）或在终端执行一行 `xattr`（见下）。
+1. **推荐：从 DMG 拖一下** —— 双击 `Feihong-0.7.0-macOS.dmg`，把窗口左边「飞鸿」拖到右边「Applications」，首次打开被拦截时运行 `安装飞鸿.command`（右键 → 打开）或在终端执行一行 `xattr`（见下）。
 2. **安装助手** —— 解压 zip（或从 DMG 拷出 `安装飞鸿.command`）后右键 `安装飞鸿.command` → 打开（弹窗再点打开）→ 它自动清除隔离属性、复制到 `/Applications/飞鸿.app`、校验并启动；也可手动：
    ```sh
    xattr -dr com.apple.quarantine /Applications/飞鸿.app
@@ -111,7 +111,7 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 
 内置 MCP 工具：
 
-- **`send_letter`**：递一封信到用户屏幕。参数同 TCP 协议：`title` 必填；`body`、`theme`、`icon`、`sender`、`recipient`、`sent_at` 可选；`sender` 缺省为 `AI 助手`。成功返回 `structuredContent.status: accepted`（正在飞入）。**免打扰时不接收**：返回 `isError: true, status: "dnd"`，信被直接拒绝、不弹也不暂存；暂停接收时返回 `isError: true, status: "paused"`；缺标题等参数错误返回 `isError: true` 与可读中文原因。
+- **`send_letter`**：递一封信到用户屏幕。参数同 TCP 协议：`title` 必填；`body`、`theme`、`icon`、`sender`、`recipient`、`sent_at` 可选；另有自动播放选项 `auto_open`（落定后 n 秒自动打开，`0` 或 `true` = 落定即打开）、`auto_close`（打开后 n 秒自动收起）、`position`（`center` 或四角落）；`sender` 缺省为 `AI 助手`。成功返回 `structuredContent.status: accepted`（正在飞入）。**免打扰时不接收**：返回 `isError: true, status: "dnd"`，信被直接拒绝、不弹也不暂存；暂停接收时返回 `isError: true, status: "paused"`；缺标题等参数错误返回 `isError: true` 与可读中文原因。
 - **`get_status`**：只读查询 `paused / dnd / queue_len / showing / tcp_listening / mcp_listening / tcp_port / mcp_port`，以及 `mcp_lit`、`mcp_clients_online`、`mcp_clients_total`、`mcp_clients[{name, version, online, seconds_ago, requests}]`。
 
 ### 接入数量与亮灯
@@ -192,7 +192,10 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
   "recipient": "老板",
   "title": "今晚 8 点发布窗口已确认",
   "body": "发布窗口定在今晚 20:00，相关同学已同步。\n回滚脚本与值班表放在同一份文档里。",
-  "sent_at": "2026-12-25T09:30:00+08:00"
+  "sent_at": "2026-12-25T09:30:00+08:00",
+  "position": "center",
+  "auto_open": 0,
+  "auto_close": 8
 }
 ```
 
@@ -206,6 +209,9 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 | `title` | **是** | — | 标题（≤200 字符，不能为空） |
 | `body` | 否 | `""` | 正文（≤8000 字符）；`\n` 分段；飞鸽主题按竖排分列，建议短笺 |
 | `sent_at` | 否 | 收到时刻 | RFC 3339 优先（转成本地时区显示）；其它字符串原样显示；缺省用本地时间 |
+| `position` | 否 | `"center"` | 屏幕位置：`center`、`top-left`、`top-right`、`bottom-left`、`bottom-right`（也接受 `top_left` 等下划线写法）。信封、飞入、拆信、信纸与销毁特效都在同一位置；角落留安全边距（水平 3% 夹 24–48 pt、垂直 5% 夹 40–56 pt） |
+| `auto_open` | 否 | 不自动 | 落定后自动打开：数字 `n` 秒（0–3600）；`0` 或 `true` = 落定即打开；`false` / 省略 = 等用户点击。倒计时从信封落定开始；`0` 时飞入结束直接进入拆信动画 |
+| `auto_close` | 否 | 不自动 | 打开后自动消失：数字 `n` 秒（0–3600）；从信纸进入可读状态（`Phase::Open`）起算，到点自动收起并播放该主题的销毁特效；省略 = 一直停留到用户关闭。0 表示打开后立刻收起；若信没打开过则不触发 |
 | `id` | 否 | 自动生成 | 回执里原样带回，≤64 字符 |
 
 回复（每行一条）：
@@ -284,22 +290,59 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 - 页脚提示会按内容量切换：短笺仍是「点击空白处收起 / 轻点空白处折起信笺 / 轻点空白处合笺 · Esc 亦可」；可能溢出时变成「滚动阅读全文 / 滚动展读全文 / …」；尺素横向溢出时为「左右滑动展读 · …」，同时纵向溢出时为「左右滑动展读 · 上下滚动看笺注 · 轻点空白处合笺」。
 - 尺素横向滚动的列区用 RTL 滚动容器（`Direction::Rtl`，内部列仍按 LTR 排）：滚动偏移 0 在右端，所以拆开时看到的正是信的开头（标题列 → 正文首列），向左滑动读后面的列，到最左是落款与朱印。
 
+## 自动播放、屏幕位置与 OpenCode 任务通知
+
+### 自动播放的参数语义
+
+| 组合 | 效果 |
+|---|---|
+| 全部省略 | 与旧版完全一样：飞入 → 停驻等点击 → 用户拆开 / 收起 |
+| `auto_open: 0`（或 `true`）+ `auto_close: 6` + `position: "top-right"` | 飞入右上角 → 落定即自动拆开 → 6 秒后自动收起并播放销毁特效；全程不需要点击，像屏幕通知一样「自动播放」 |
+| `auto_open: 3` + `auto_close: 8` | 信封落定后停 3 秒 → 自动拆开 → 从信纸可读起 8 秒后自动消失 |
+| 只给 `auto_close: 5` | 仍需点击拆开；用户拆开后停 5 秒自动收起（手动拆开的信也适用） |
+| `position` 四角落 | 飞入特效、信封、拆信动画、信纸与销毁特效全部以该角落为锚点；自适应宽度 / 高度上限与居中一致（角落边距不超出安全范围）；点击空白仍是全屏任意非信纸处 |
+
+- 计时都在 `poll(now, tx)` 里推进：`Resting` 等 `auto_open` 或 `Open` 等 `auto_close` 时仍必须返回 `true` 并在每帧 `tx.request_poll()`；否则 Rune 的帧循环会在约 1.57 秒停住，计时器永远不会触发（与飞入动画同一个坑）。
+- 手动提前点开信封会取消 `auto_open` 倒计时；`auto_close` 从实际进入 `Open` 的时刻开始算。关闭开始后 `auto_close` 不再重复触发。
+- 每封信只在当前这封生效；队列里下一封开始飞入时重置所有计时。
+
+### 位置（`position`）实现
+
+- `place(vw, vh, pos, child)`：整窗舞台按 `Position` 对齐——居中保持原来的 `.center()`（像素不变），四角落用 `.justify_start/end + .items_start/end + px/py` 安全边距。
+- `anchor_center(vw, vh, pos, cw, ch)`：算出元素在屏幕上的中心点（飞入特效与销毁特效以这个点为中心）；`closing_card_center` 用 `Cx::layout_size("card-<theme>")` 读实际信纸高度（首帧缺失时退回 `card_plan` 估算）。
+- 销毁动画的粒子栈放在卡片中心 `(ax, ay)`；卡片外框仍铺满窗口，但 `origin` 设为 `(ax/vw, ay/vh)`，这样旋转 / 压缩 / 缩放围绕卡片自己而不是窗口中心；居中时 `(0.5, 0.5)` 与旧版一致。
+- 拆信动画的卡片直接用 `place` 定位，缩放围绕卡片自身中心；信封绝对定位在角落锚点。居中时与旧版逐像素一致（已对比 `rest-*/open-*.png`，仅时间文字差异）。
+- 新无头场景：`corner-rest-parchment`（左上信封）、`corner-open-signal`（右上信纸）、`corner-open-parchment`（右下）、`corner-open-feather`（左下）。
+
+### OpenCode 任务开始 / 结束自动通知（`integrations/opencode/feihong-notify`）
+
+- 这是一个 OpenCode v2 插件（`Plugin.define` + `ctx.event.subscribe`），监听 `session.execution.started` / `succeeded` / `failed` / `interrupted` 四个事件，分别发送一封：
+  - 开始：主题 `signal`，标题 `任务开始 · <会话标题>`，正文含会话名、目录、代理、状态；`auto_open: 0`、`auto_close: 4`、位置默认右上角。
+  - 结束：主题 `parchment`，标题 `任务完成/任务失败/任务中断 · <会话标题>`，正文含会话、结果（失败附错误、中断附原因）、用时、目录；`auto_open: 0`、`auto_close: 8`、位置默认右上角（本机配置为居中）。
+- 发信走飞鸿 TCP NDJSON：`FEIHONG_PORT` / 飞鸿配置的固定端口 / 扫 7420–7432，直到收到含 `"ok"` 或 `"status"` 的回复；飞鸿没开、开着免打扰或暂停时静默跳过，不影响任务。
+- 默认忽略子代理（`parentID` 非空的会话），避免一次任务里每个子代理都弹信；`notifySubagents: true` 可打开。`startedAt` 记开始时间用于算用时。
+- 一个坑：OpenCode 会为每个已打开 location 加载一份插件实例，`ctx.event.subscribe` 的流并不按 location 过滤，第一版直接订阅导致同一事件被 N 个实例各发一封（实测重复 10+ 封）。现在用 `globalThis.__feihongNotifyListener` 共享一个监听与引用计数，只保留一份事件流；实测一次任务只产生「开始」「结束」各一封。
+- 本机接入方式：把仓库 `integrations/opencode/feihong-notify` 软链到 `~/.config/opencode/plugins/feihong-notify`，并在 `~/.config/opencode/opencode.json` 的 `plugins` 里加 `{"package":"./plugins/feihong-notify","options":{...}}`；配置热加载即生效。配置项与安装方式见插件目录的 `README.md`。
+
 ## 验证
 
-- `cargo test`：51 个单元测试通过，覆盖队列 / 免打扰不接收 / 收信轮转 / 关闭与销毁（逐主题时长、每帧 `request_poll` 重新挂起）/ TCP 协议解析与拒绝 / MCP / `/setup` / 菜单项 / 图标亮灭，以及 0.6.0 新增的：
+- `cargo test`：60 个单元测试通过，覆盖队列 / 免打扰不接收 / 收信轮转 / 关闭与销毁（逐主题时长、每帧 `request_poll` 重新挂起）/ TCP 协议解析与拒绝 / MCP / `/setup` / 菜单项 / 图标亮灭，以及 0.6.0 与 0.7.0 新增的：
   - 链接解析（`src/richtext.rs`）：四个连续 URL、句末标点剔除、成对括号、`www.`、`mailto:`、Markdown `[文字](url)` / `<url>` 标题与尖括号目标、链接文字里的字节区间（中文）、紧挨中文、非法 / 不支持 scheme 不识别；
   - 版式计算（`src/layout.rs`）：短笺保持原宽、长信变宽不超屏、裸 URL 尽量一行、尺素先加高再加宽再横向滚动、尺素链接转 `①②` 与笺注；
   - 视图交互（`src/ui.rs` 用 Rune `Runtime` 真排布局）：三套主题在 1728×1117 / 1280×700 / 960×640 下超长信都留在屏幕内、页脚按钮不随滚动移走、滚轮滚动正文（含在页眉上滚动）、点链接触发浏览器打开且不关信、点空白仍收起、滚动后「收起 / 折起 / 合笺」仍能点、短笺不滚动、拆信 / 销毁动画中卡片保持居中。
+  - 自动播放（0.7.0）：`auto_open` 0 落定即开、n 秒后自动开（含落定后持续 `request_poll` 的倒计时）、`auto_close` 从信纸打开后起算、三套主题销毁时长后回到 Idle 并隐藏、手动提前拆开取消 `auto_open` 且仍算 `auto_close`、无计时器时 `Resting/Open` 不继续轮询。
+  - 位置（0.7.0）：三套主题的信纸与信封在 `center / top-left / top-right / bottom-left / bottom-right` 五种位置的锚点 / 边距断言、都在屏幕内、右下角拆信与销毁动画中信纸位置不漂移（`opening_and_closing_keep_the_anchor`）。
 - 真实桌面运行验证：状态栏图标与菜单、TCP 监听 / 应答、三套皮肤从远处飞入到落定（`docs/verification/flight-*.png` 为实拍连续帧）。
 - 字体与排版：全部快照由内置字体渲染（`docs/verification/rest-*.png`、`open-*.png`）；三套主题分别确认 Chakra Petch / JetBrains Mono / Noto Sans SC、Cinzel / EB Garamond / Noto Serif SC、Ma Shan Zheng / Feihong Kai / EB Garamond 生效，`✦`、`⚜` 回退正常；`cargo build --release` 无警告。
 - 自适应宽度 / 长信 / 链接（0.6.0 新拍的 1728×1117 与 1280×700 无头快照）：
   - `docs/verification/long-{signal,parchment,feather}.png`：带 4 个链接的「交互体验学习」长信（1728×1117）——光讯 760 pt、羊皮纸 720 pt、尺素 694 pt（标题列 + 竖列 + 笺注四条可点链接）。
   - `docs/verification/scroll-{signal,parchment,feather}.png`：更长的「本周学习备忘」信在 1280×700 下的滚动状态——页眉 / 页脚固定、正文滚动、底边渐隐与提示文案；尺素在 1280×700 下进入横向滚动并停在最右的标题列（开头）。
-  - 无头信纸场景新增：`long-*`（链接长信）、`scroll-*`（超长滚动样张）、`close-long-*`（宽 / 高卡片的销毁动画）。
+  - 无头信纸场景新增：`long-*`（链接长信）、`scroll-*`（超长滚动样张）、`close-long-*`（宽 / 高卡片的销毁动画）、`corner-*`（四角落位置样张）。
+- 0.7.0 实机验证：TCP 发 `position: "bottom-right"`、`auto_open: 0`、`auto_close: 3` 的羊皮纸信，2.7 秒时截到右下角已自动打开，8 秒后同角落已收起消失；OpenCode 插件 `opencode run` 实测自动发出「任务开始 · …」（右上角）与「任务完成 · …」（居中）两封并自动消失，修复前多实例重复发信的问题已用单监听引用计数解决（现在每次任务各 1 封）。
 - 无头渲染快照（`docs/verification/rest-*.png`、`open-*.png`）：
   ```sh
   ./target/debug/feihong --window feihong --scene rest-signal --size 1728x1117 --snap out.png
-  # scenes: rest-* | open-* | long-*（链接长信）| scroll-*（超长滚动）| close-long-*
+  # scenes: rest-* | open-* | long-*（链接长信）| scroll-*（超长滚动）| close-long-* | corner-*
   #         fly-* / opening-* / close-* 用于无头动效检查
   # close-* 采样（真实时钟）：
   ./target/debug/feihong --window feihong --scene close-signal --size 1728x1117 \
@@ -326,13 +369,16 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 - MCP 只实现 Streamable HTTP 无状态模式（`POST /mcp` 返回 `application/json`）；不支持旧的 HTTP+SSE 传输（`GET /mcp` 返回 405），无鉴权（只监听本机回环）。`Mcp-Session-Id` 仅用于接入统计与归类，不作为访问控制。
 - 接入数量 / 亮灯按「最近 60 秒有 MCP 请求」计算，不是 TCP 长连接计数；只调 `/health` 不会亮灯。客户端记录保存在内存里，重启应用后清零。
 - 免打扰是「不接收」：被拒的信不暂存、不补发；只有当前信已经展示时到达的信会在短队列里等当前信收起。
+- 自动播放：`auto_open` / `auto_close` 最大 3600 秒；`auto_open` 的 n 秒从信封落定起算（飞入 1.7 秒不计入），`auto_open: 0` 是飞入结束后直接自动拆开而不是跳过飞入 / 拆信动画；`auto_close` 只在信纸打开后计时（没打开过的信封不会自动消失）。正在自动播放的信仍可手动点开 / 点空白 / Esc 提前结束；下一封排队信在当前信完全收起后开始飞入并重新计时。
+- 位置只改变这封信的锚点（每封独立）；四角落边距固定为屏幕宽 3%（24–48 pt）与高 5%（40–56 pt）；居中仍是默认值，旧调用方不传 `position` 行为不变。
+- OpenCode 插件只监听 v2 的 `session.execution.*` 事件；插件重复加载（每个 location 一份）已用全局单监听去重；飞鸿没运行 / 免打扰 / 暂停时静默跳过不重试；插件不是飞鸿安装包的一部分，需要单独软链并写 `opencode.json` 的 `plugins`。
 - 未做：开机自启、登录项、多显示器同时展示、在信纸里选中文字 / 复制正文（链接可点，正文选择未做）。
 - 未签名 / 未公证：分发包需要按 `docs/INSTALL.md` 清除隔离属性；二进制为 Apple Silicon（arm64）构建。构建 DMG 需要 `uv`（`uvx --from dmgbuild dmgbuild`），没有时 `scripts/build-app.sh` 退化为普通 hdiutil 盘。
 
 ## 目录
 
 ```
-Cargo.toml / Cargo.lock        Rust + Rune（pin git rev），版本 0.6.0
+Cargo.toml / Cargo.lock        Rust + Rune（pin git rev），版本 0.7.0
 src/main.rs                    进程启动、端口计划（自动/固定/配置文件/参数）、overlay、状态栏、菜单动作、警告信、亮灯定时器
 src/model.rs                   Letter / Theme / Flags / PortPolicy / McpPresence（接入统计与亮灯）/ 时间与示例信（含 long_* / scroll_* 压测样张）
 src/richtext.rs                标题 / 正文的链接解析：裸 URL、www.、mailto:、Markdown 链接、尖括号链接与字节区间
@@ -349,6 +395,7 @@ scripts/demo.sh / build-app.sh 三封演示 / 打包 .app + 安装包（zip/dmg�
 packaging/                     安装说明.txt、安装飞鸿.command、dmg-settings.py（DMG 窗口布局）
 docs/INSTALL.md                未签名分发安装说明（给收件人 + 常见问题）
 docs/setup.md                  /setup 提示词静态副本（默认端口）
+integrations/opencode/feihong-notify/  OpenCode v2 插件：任务开始 / 结束自动递信（自动打开 + 自动消失 + 位置可选）
 docs/verification/             验证截图：rest / open / long / scroll / close（含 *-long）/ flight / dmg / icon 等
 docs/style-tile.html / .png    双方向视觉风格板（rev.02）
 docs/design-rationale.md       色调 / 布局理由

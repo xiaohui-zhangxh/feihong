@@ -42,6 +42,33 @@ impl Theme {
 
 }
 
+/// Where on the display the envelope and card sit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Position {
+    Center,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+impl Position {
+    pub fn parse(raw: &str) -> Option<Position> {
+        match raw.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+            "center" | "centre" | "middle" | "" => Some(Position::Center),
+            "top-left" | "topleft" | "left-top" => Some(Position::TopLeft),
+            "top-right" | "topright" | "right-top" => Some(Position::TopRight),
+            "bottom-left" | "bottomleft" | "left-bottom" => Some(Position::BottomLeft),
+            "bottom-right" | "bottomright" | "right-bottom" => Some(Position::BottomRight),
+            _ => None,
+        }
+    }
+
+}
+
+/// Maximum seconds accepted for `auto_open` / `auto_close`.
+pub const MAX_AUTO_SECS: f64 = 3600.0;
+
 #[derive(Clone, Debug)]
 pub struct Letter {
     pub id: String,
@@ -57,6 +84,12 @@ pub struct Letter {
     pub time: String,
     /// "YYYY.MM.DD · HH:MM"
     pub stamp: String,
+    /// Where the envelope / card is anchored on the display (default centre).
+    pub position: Position,
+    /// Seconds after the envelope lands before it opens by itself; 0 opens as soon as it lands.
+    pub auto_open: Option<f64>,
+    /// Seconds the opened card stays before closing by itself.
+    pub auto_close: Option<f64>,
 }
 
 impl Letter {
@@ -82,8 +115,12 @@ impl Letter {
             date,
             time,
             stamp,
+            position: Position::Center,
+            auto_open: None,
+            auto_close: None,
         }
     }
+
 }
 
 fn format_sent(sent_at: Option<&str>) -> (String, String, String) {
@@ -397,21 +434,16 @@ impl McpPresence {
 
 fn timed_letter(id_prefix: &str, theme: Theme, title: &str, body: &str) -> Letter {
     let now = Utc::now().with_timezone(&Local);
-    let date = now.format("%Y.%m.%d").to_string();
-    let time = now.format("%H:%M").to_string();
-    let stamp = format!("{date} · {time}");
-    Letter {
-        id: format!("{id_prefix}-{}", now.timestamp_millis()),
+    Letter::new(
+        format!("{id_prefix}-{}", now.timestamp_millis()),
         theme,
-        icon: theme.default_icon().to_string(),
-        sender: "秘书".to_string(),
-        recipient: "老板".to_string(),
-        title: title.to_string(),
-        body: body.to_string(),
-        date,
-        time,
-        stamp,
-    }
+        Some(theme.default_icon().to_string()),
+        "秘书".to_string(),
+        "老板".to_string(),
+        title.to_string(),
+        body.to_string(),
+        None,
+    )
 }
 
 /// A realistic long letter (mixed Chinese / Latin, several paragraphs, four links) used by
@@ -431,9 +463,6 @@ pub fn scroll_sample_letter(theme: Theme) -> Letter {
 
 pub fn sample_letter(theme: Theme) -> Letter {
     let now = Utc::now().with_timezone(&Local);
-    let date = now.format("%Y.%m.%d").to_string();
-    let time = now.format("%H:%M").to_string();
-    let stamp = format!("{date} · {time}");
     let (title, body, icon) = match theme {
         Theme::Signal => (
             "今晚 8 点发布窗口已确认",
@@ -451,16 +480,14 @@ pub fn sample_letter(theme: Theme) -> Letter {
             "信",
         ),
     };
-    Letter {
-        id: format!("test-{}", now.timestamp_millis()),
+    Letter::new(
+        format!("test-{}", now.timestamp_millis()),
         theme,
-        icon: icon.to_string(),
-        sender: "小秘书".to_string(),
-        recipient: "老板".to_string(),
-        title: title.to_string(),
-        body: body.to_string(),
-        date,
-        time,
-        stamp,
-    }
+        Some(icon.to_string()),
+        "小秘书".to_string(),
+        "老板".to_string(),
+        title.to_string(),
+        body.to_string(),
+        None,
+    )
 }

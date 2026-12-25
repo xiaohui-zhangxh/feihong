@@ -10,7 +10,7 @@ use rune::{
 };
 
 use crate::layout::{self, CardPlan, FeatherPlan, Note, VChar};
-use crate::model::{Flags, Letter, Theme};
+use crate::model::{Flags, Letter, Position, Theme};
 use crate::richtext::{self, LinkSpan, Rich};
 use crate::tray;
 
@@ -60,6 +60,9 @@ pub struct Envelope {
     pub current: Option<Letter>,
     pub phase: Phase,
     pub anim_start: Option<f64>,
+    /// When the current letter finished flying in / opened, for `auto_open` and `auto_close`.
+    pub rest_started: Option<f64>,
+    pub open_started: Option<f64>,
     pub now: f64,
 }
 
@@ -76,6 +79,8 @@ impl Envelope {
             current: None,
             phase: Phase::Idle,
             anim_start: None,
+            rest_started: None,
+            open_started: None,
             now: 0.0,
         }
     }
@@ -105,6 +110,7 @@ impl Envelope {
             self.flags.set_queue_len(self.queue.len());
             self.phase = Phase::Resting;
             self.anim_start = None;
+            self.clear_timers();
             self.flags.showing.store(true, Ordering::SeqCst);
         } else {
             self.present_if_ready();
@@ -130,6 +136,7 @@ impl Envelope {
             self.current = Some(letter);
             self.phase = Phase::Flying;
             self.anim_start = None;
+            self.clear_timers();
             self.flags.showing.store(true, Ordering::SeqCst);
             self.flags.set_queue_len(self.queue.len());
             self.sync_tray();
@@ -140,16 +147,33 @@ impl Envelope {
         if self.phase == Phase::Open {
             self.phase = Phase::Closing;
             self.anim_start = None;
+            self.open_started = None;
         }
+    }
+
+    /// Open a resting envelope (from a click or the `auto_open` timer).
+    fn begin_open(&mut self) {
+        if self.phase == Phase::Resting {
+            self.phase = Phase::Opening;
+            self.anim_start = None;
+            self.rest_started = None;
+        }
+    }
+
+    fn clear_timers(&mut self) {
+        self.rest_started = None;
+        self.open_started = None;
     }
 
     fn finish_close(&mut self) {
         self.current = None;
         self.anim_start = None;
+        self.clear_timers();
         if !self.queue.is_empty() {
             self.current = self.queue.pop_front();
             self.phase = Phase::Flying;
             self.anim_start = None;
+            self.clear_timers();
             self.flags.showing.store(true, Ordering::SeqCst);
             self.flags.set_queue_len(self.queue.len());
             self.sync_tray();
@@ -176,12 +200,41 @@ pub fn on_key(s: &mut Envelope, ev: &KeyEvent, _tx: &mut Tx) -> bool {
 pub fn poll(s: &mut Envelope, now: f64, tx: &mut Tx) -> bool {
     s.now = now;
     let animating = match s.phase {
-        Phase::Idle | Phase::Resting | Phase::Open => false,
+        Phase::Idle => false,
+        Phase::Resting => {
+            // While an auto-open countdown is pending the envelope is visually still, but
+            // polling must keep running or the overlay's frame loop stops and the timer never fires.
+            if let Some(secs) = s.current.as_ref().and_then(|l| l.auto_open) {
+                let start = *s.rest_started.get_or_insert(now);
+                if now - start >= secs {
+                    s.begin_open();
+                }
+                true
+            } else {
+                false
+            }
+        }
+        Phase::Open => {
+            if let Some(secs) = s.current.as_ref().and_then(|l| l.auto_close) {
+                let start = *s.open_started.get_or_insert(now);
+                if now - start >= secs {
+                    s.request_close();
+                }
+                true
+            } else {
+                false
+            }
+        }
         Phase::Flying => {
             let start = *s.anim_start.get_or_insert(now);
             if now - start >= FLIGHT_SECS {
-                s.phase = Phase::Resting;
                 s.anim_start = None;
+                s.rest_started = None;
+                let open_immediately = s.current.as_ref().and_then(|l| l.auto_open) == Some(0.0);
+                s.phase = Phase::Resting;
+                if open_immediately {
+                    s.begin_open();
+                }
             }
             true
         }
@@ -190,6 +243,8 @@ pub fn poll(s: &mut Envelope, now: f64, tx: &mut Tx) -> bool {
             if now - start >= OPEN_SECS {
                 s.phase = Phase::Open;
                 s.anim_start = None;
+                s.rest_started = None;
+                s.open_started = Some(now);
             }
             true
         }
@@ -369,6 +424,53 @@ static ICON_POSTMARK: Icon = Icon {
 // View
 // ---------------------------------------------------------------------------
 
+/// Full-window stage placing one item: centred, or anchored to a corner inside safe margins.
+fn place(vw: f32, vh: f32, pos: Position, child: El) -> El {
+    let stage = el().w_full().h_full();
+    if pos == Position::Center {
+        return stage.center().child(child);
+    }
+    let (mx, my) = layout::corner_margin(vw, vh);
+    let stage = stage.px(mx).py(my);
+    match pos {
+        Position::Center => unreachable!(),
+        Position::TopLeft => stage.justify_start().items_start().child(child),
+        Position::TopRight => stage.justify_end().items_start().child(child),
+        Position::BottomLeft => stage.justify_start().items_end().child(child),
+        Position::BottomRight => stage.justify_end().items_end().child(child),
+    }
+}
+
+/// Screen-space centre of an element of size `cw x ch` anchored at `pos`.
+fn anchor_center(vw: f32, vh: f32, pos: Position, cw: f32, ch: f32) -> (f32, f32) {
+    let (mx, my) = layout::corner_margin(vw, vh);
+    match pos {
+        Position::Center => (vw * 0.5, vh * 0.5),
+        Position::TopLeft => (mx + cw * 0.5, my + ch * 0.5),
+        Position::TopRight => (vw - mx - cw * 0.5, my + ch * 0.5),
+        Position::BottomLeft => (mx + cw * 0.5, vh - my - ch * 0.5),
+        Position::BottomRight => (vw - mx - cw * 0.5, vh - my - ch * 0.5),
+    }
+}
+
+/// A fixed stage centred on screen point `(ax, ay)`, for small effects whose box size varies.
+fn at_point(ax: f32, ay: f32, child: El) -> El {
+    el().absolute(ax - 300.0, ay - 300.0).size(600.0, 600.0).center().child(child)
+}
+
+/// Centre of the opened card in window coordinates; effects spread from and return to it.
+fn card_center(letter: &Letter, vw: f32, vh: f32, cx: &Cx<Envelope>) -> (f32, f32) {
+    if letter.position == Position::Center {
+        return (vw * 0.5, vh * 0.5);
+    }
+    let key = format!("card-{}", letter.theme.key());
+    let (cw, ch) = cx.layout_size(&key).map(|s| (s[0], s[1])).unwrap_or_else(|| {
+        let cp = layout::card_plan(letter, vw, vh);
+        (cp.width, cp.natural_height)
+    });
+    anchor_center(vw, vh, letter.position, cw, ch)
+}
+
 pub fn view(s: &Envelope, cx: &mut Cx<Envelope>) -> El {
     let (w, h) = cx.window_size();
     let mut root = el().key("root").w_full().h_full().instant_changes();
@@ -390,14 +492,11 @@ pub fn view(s: &Envelope, cx: &mut Cx<Envelope>) -> El {
         Phase::Flying | Phase::Resting => {
             let p = if s.phase == Phase::Flying { phase_progress(s, FLIGHT_SECS) } else { 1.0 };
             let pose = flight_pose(p);
+            let (ew, eh) = env_size(theme);
+            let (ax, ay) = anchor_center(w, h, letter.position, ew, eh);
             let mut visual = visual_env(letter).opacity(pose.op).key(format!("env-{}", s.current.as_ref().map(|l| l.id.as_str()).unwrap_or("")));
             if s.phase == Phase::Resting {
-                visual = visual.hit().on_press(|s: &mut Envelope| {
-                    if s.phase == Phase::Resting {
-                        s.phase = Phase::Opening;
-                        s.anim_start = None;
-                    }
-                });
+                visual = visual.hit().on_press(|s: &mut Envelope| s.begin_open());
             }
             let flyer = el().key("flyer")
                 .origin(0.5, 0.5)
@@ -409,25 +508,24 @@ pub fn view(s: &Envelope, cx: &mut Cx<Envelope>) -> El {
                 .child(visual);
             if s.phase == Phase::Flying {
                 if let Some(fx) = flight_fx(theme, p) {
-                    root = root.child(el().absolute(0.0, 0.0).size(w, h).center().child(fx));
+                    root = root.child(at_point(ax, ay, fx));
                 }
             }
-            root = root.child(el().w_full().h_full().center().child(flyer));
+            root = root.child(place(w, h, letter.position, flyer));
         }
         Phase::Opening => {
             let p = phase_progress(s, OPEN_SECS);
-            let content = opening_stack(letter, p, w, h, cx);
-            root = root.child(el().w_full().h_full().center().child(content));
+            root = root.child(opening_stack(letter, p, w, h, cx));
         }
         Phase::Open => {
             let card = visual_card(letter, w, h, cx)
                 .hit()
                 .on_press(|_: &mut Envelope| {});
-            root = root.child(el().w_full().h_full().center().child(card));
+            root = root.child(place(w, h, letter.position, card));
         }
         Phase::Closing => {
             let p = phase_progress(s, close_secs(theme));
-            root = root.child(el().w_full().h_full().center().child(closing_fx(letter, p, w, h, cx)));
+            root = root.child(closing_fx(letter, p, w, h, cx));
         }
     }
     root
@@ -490,25 +588,26 @@ fn opening_stack(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -
     let card_op = smooth(0.0, 0.30, cp);
     let card_scale = 0.80 + 0.20 * ease_out_back(cp);
     let card_oy = 44.0 * (1.0 - ease_out_cubic(cp));
-    el().size(0.0, 0.0)
+    let (eax, eay) = anchor_center(vw, vh, letter.position, ew, eh);
+    el().size(vw, vh)
         .child(
-            el().absolute(-ew * 0.5, -eh * 0.5)
+            el().key("opening-env")
+                .absolute(eax - ew * 0.5, eay - eh * 0.5)
                 .size(ew, eh)
                 .opacity(env_op)
                 .scale(env_scale)
                 .offset(0.0, env_oy)
                 .child(visual_env(letter)),
         )
-        .child(
-            // The wrapper spans the window so cards of any adaptive size stay centred.
-            el().absolute(-vw * 0.5, -vh * 0.5)
-                .size(vw, vh)
-                .center()
+        .child(place(
+            vw,
+            vh,
+            letter.position,
+            visual_card(letter, vw, vh, cx)
                 .opacity(card_op)
                 .scale(card_scale)
-                .offset(0.0, card_oy)
-                .child(visual_card(letter, vw, vh, cx)),
-        )
+                .offset(0.0, card_oy),
+        ))
 }
 
 // ---------------------------------------------------------------------------
@@ -528,16 +627,19 @@ fn a(hexv: u32, o: f32) -> Color {
 
 fn closing_fx(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
     let p = p.clamp(0.0, 1.0);
-    match letter.theme {
-        Theme::Signal => closing_signal(letter, p, vw, vh, cx),
-        Theme::Parchment => closing_parchment(letter, p, vw, vh, cx),
-        Theme::Feather => closing_feather(letter, p, vw, vh, cx),
-    }
+    let (ax, ay) = card_center(letter, vw, vh, cx);
+    let stack = match letter.theme {
+        Theme::Signal => closing_signal(letter, p, vw, vh, cx, ax, ay),
+        Theme::Parchment => closing_parchment(letter, p, vw, vh, cx, ax, ay),
+        Theme::Feather => closing_feather(letter, p, vw, vh, cx, ax, ay),
+    };
+    // Effects spread around the card's centre wherever the letter is anchored.
+    el().absolute(ax, ay).size(0.0, 0.0).child(stack)
 }
 
 /// 光讯：信纸先绕水平轴压平（变平），化作一道光刃，向纵深飞去——按透视越飞越小，
 /// 直到只剩一个星点熄灭；冲击环、拉丝光迹与星尘补出太空前进感。
-fn closing_signal(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
+fn closing_signal(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>, ax: f32, ay: f32) -> El {
     let cp = layout::card_plan(letter, vw, vh);
     let flatten_t = (p / 0.34).clamp(0.0, 1.0);
     let flat = ease_out_cubic(flatten_t);
@@ -649,16 +751,15 @@ fn closing_signal(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) 
     if card_op > 0.002 {
         stack = stack.child(
             el().key("scard")
-                .absolute(-vw * 0.5, -vh * 0.5)
+                .absolute(-ax, -ay)
                 .size(vw, vh)
-                .center()
+                .origin(ax / vw, ay / vh)
                 .opacity(card_op)
-                .origin(0.5, 0.5)
                 .perspective(1500.0)
                 .rotate_x(tilt)
                 .scale(recede)
                 .offset(drift_x, drift_y)
-                .child(visual_card(letter, vw, vh, cx)),
+                .child(place(vw, vh, letter.position, visual_card(letter, vw, vh, cx))),
         );
     }
 
@@ -741,7 +842,7 @@ fn closing_signal(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) 
 }
 
 /// 羊皮纸：信纸在暖光里失重般散开，变成金褐/赭红的纸屑与尘埃，被几团暖雾托着向上飘散。
-fn closing_parchment(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
+fn closing_parchment(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>, ax: f32, ay: f32) -> El {
     // Wider / taller cards scatter their dust across their own sheet, not a fixed 500 pt one.
     let cp = layout::card_plan(letter, vw, vh);
     let kx = (cp.width / 500.0).clamp(1.0, 1.6);
@@ -754,13 +855,13 @@ fn closing_parchment(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope
         let e = ease_out_cubic(p);
         stack = stack.child(
             el().key("pcard")
-                .absolute(-vw * 0.5, -vh * 0.5)
+                .absolute(-ax, -ay)
                 .size(vw, vh)
-                .center()
+                .origin(ax / vw, ay / vh)
                 .opacity(card_op)
                 .scale(1.0 + 0.035 * e)
                 .offset(0.0, -14.0 * e)
-                .child(visual_card(letter, vw, vh, cx)),
+                .child(place(vw, vh, letter.position, visual_card(letter, vw, vh, cx))),
         );
     }
 
@@ -881,7 +982,7 @@ fn closing_parchment(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope
 
 /// 尺素：水墨意境——宣纸如墨入水般化开；纸面上腾起数道竖长的墨晕，墨点与黛青、朱砂、
 /// 纸色碎屑盘旋上升；左下朱印处亮起一圈朱红光晕，像印泥余温化作金红火星。
-fn closing_feather(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>) -> El {
+fn closing_feather(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>, ax: f32, ay: f32) -> El {
     let ftext = layout::feather_text(letter);
     let fplan = layout::feather_plan(&ftext, vw, vh);
     let kx = (fplan.width / 500.0).clamp(1.0, 2.0);
@@ -894,13 +995,13 @@ fn closing_feather(letter: &Letter, p: f32, vw: f32, vh: f32, cx: &Cx<Envelope>)
         let e = ease_out_cubic(p);
         stack = stack.child(
             el().key("fcard")
-                .absolute(-vw * 0.5, -vh * 0.5)
+                .absolute(-ax, -ay)
                 .size(vw, vh)
-                .center()
+                .origin(ax / vw, ay / vh)
                 .opacity(card_op)
                 .scale(1.0 + 0.02 * e)
                 .offset(0.0, -10.0 * e)
-                .child(visual_card(letter, vw, vh, cx)),
+                .child(place(vw, vh, letter.position, visual_card(letter, vw, vh, cx))),
         );
     }
 
@@ -2109,6 +2210,30 @@ pub fn scene_open(theme: Theme) -> impl Fn(&mut Envelope) {
     }
 }
 
+fn scene_rest_at(theme: Theme, position: Position) -> impl Fn(&mut Envelope) {
+    move |s: &mut Envelope| {
+        let mut l = crate::model::sample_letter(theme);
+        l.position = position;
+        s.current = Some(l);
+        s.phase = Phase::Resting;
+        s.anim_start = None;
+        s.now = 0.0;
+        s.flags.showing.store(true, Ordering::SeqCst);
+    }
+}
+
+fn scene_open_at(theme: Theme, position: Position) -> impl Fn(&mut Envelope) {
+    move |s: &mut Envelope| {
+        let mut l = crate::model::sample_letter(theme);
+        l.position = position;
+        s.current = Some(l);
+        s.phase = Phase::Open;
+        s.anim_start = None;
+        s.now = 0.0;
+        s.flags.showing.store(true, Ordering::SeqCst);
+    }
+}
+
 fn scene_open_with(letter: Letter) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
         s.current = Some(letter.clone());
@@ -2183,6 +2308,10 @@ pub const SCENES: &[(&str, fn(&mut Envelope))] = &[
     ("open-signal", |s| scene_open(Theme::Signal)(s)),
     ("open-parchment", |s| scene_open(Theme::Parchment)(s)),
     ("open-feather", |s| scene_open(Theme::Feather)(s)),
+    ("corner-rest-parchment", |s| scene_rest_at(Theme::Parchment, Position::TopLeft)(s)),
+    ("corner-open-signal", |s| scene_open_at(Theme::Signal, Position::TopRight)(s)),
+    ("corner-open-parchment", |s| scene_open_at(Theme::Parchment, Position::BottomRight)(s)),
+    ("corner-open-feather", |s| scene_open_at(Theme::Feather, Position::BottomLeft)(s)),
     ("long-signal", |s| scene_long(Theme::Signal)(s)),
     ("long-parchment", |s| scene_long(Theme::Parchment)(s)),
     ("long-feather", |s| scene_long(Theme::Feather)(s)),
@@ -2529,6 +2658,256 @@ mod tests {
             // Opening starts the card 44 pt below centre and settles upward; closing starts at rest.
             assert!((cx - 864.0).abs() < 40.0, "{phase:?}: card centre x {cx} should stay near the window centre");
             assert!((cy - 558.5).abs() < 70.0, "{phase:?}: card centre y {cy} should stay near the window centre");
+        }
+    }
+
+    // ---- Positions (center + four corners) -------------------------------------------
+
+    fn rest_runtime(letter: Letter, w: f32, h: f32) -> Runtime<Envelope> {
+        let mut e = env();
+        e.current = Some(letter);
+        e.phase = Phase::Resting;
+        let mut rt = Runtime::new(e, |s: &Envelope, cx: &mut Cx<Envelope>| view(s, cx), (w, h), Env::new(true, 1.0));
+        rt.frame(0.0);
+        rt.frame(0.016);
+        rt
+    }
+
+    fn near(got: f32, want: f32) -> bool {
+        (got - want).abs() <= 1.0
+    }
+
+    fn assert_anchored(rect: [f32; 4], pos: Position, vw: f32, vh: f32, label: &str) {
+        let (mx, my) = crate::layout::corner_margin(vw, vh);
+        let (x, y, w, h) = (rect[0], rect[1], rect[2], rect[3]);
+        match pos {
+            Position::Center => {
+                assert!(near(x + w * 0.5, vw * 0.5) && near(y + h * 0.5, vh * 0.5), "{label}: not centred: {rect:?}");
+            }
+            Position::TopLeft => {
+                assert!(near(x, mx) && near(y, my), "{label}: expected top-left ({mx}, {my}): {rect:?}");
+            }
+            Position::TopRight => {
+                assert!(near(x + w, vw - mx) && near(y, my), "{label}: expected top-right ({}, {my}): {rect:?}", vw - mx);
+            }
+            Position::BottomLeft => {
+                assert!(near(x, mx) && near(y + h, vh - my), "{label}: expected bottom-left ({mx}, {}): {rect:?}", vh - my);
+            }
+            Position::BottomRight => {
+                assert!(
+                    near(x + w, vw - mx) && near(y + h, vh - my),
+                    "{label}: expected bottom-right ({}, {}): {rect:?}",
+                    vw - mx,
+                    vh - my
+                );
+            }
+        }
+        assert!(x >= 0.0 && y >= 0.0 && x + w <= vw + 0.5 && y + h <= vh + 0.5, "{label}: outside screen: {rect:?}");
+    }
+
+    #[test]
+    fn open_cards_anchor_to_center_and_four_corners() {
+        let (vw, vh) = (1728.0f32, 1117.0f32);
+        for theme in [Theme::Signal, Theme::Parchment, Theme::Feather] {
+            for pos in [Position::Center, Position::TopLeft, Position::TopRight, Position::BottomLeft, Position::BottomRight] {
+                let mut letter = sample_letter(theme);
+                letter.position = pos;
+                let rt = open_runtime(letter, vw, vh);
+                let card = card_rect(&rt);
+                assert_anchored(card, pos, vw, vh, &format!("open {theme:?} {pos:?}"));
+                let close = rect_of(&rt, "close-btn");
+                assert!(
+                    close[0] >= card[0] && close[1] >= card[1] && close[0] + close[2] <= card[0] + card[2] + 0.5 && close[1] + close[3] <= card[1] + card[3] + 0.5,
+                    "open {theme:?} {pos:?}: close button outside card: card {card:?} close {close:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn resting_envelopes_anchor_to_center_and_four_corners() {
+        let (vw, vh) = (1728.0f32, 1117.0f32);
+        for (theme, ew, eh) in [(Theme::Signal, 460.0, 300.0), (Theme::Parchment, 460.0, 300.0), (Theme::Feather, 350.0, 452.0)] {
+            for pos in [Position::Center, Position::TopLeft, Position::TopRight, Position::BottomLeft, Position::BottomRight] {
+                let mut letter = sample_letter(theme);
+                letter.position = pos;
+                let rt = rest_runtime(letter, vw, vh);
+                let env_el = rt
+                    .elements()
+                    .into_iter()
+                    .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with("env-") && k != "env-signal" && k != "env-parchment" && k != "env-feather"))
+                    .expect("envelope visual");
+                assert!(near(env_el.rect[2], ew) && near(env_el.rect[3], eh), "{theme:?} {pos:?}: envelope size {:?}", env_el.rect);
+                assert_anchored(env_el.rect, pos, vw, vh, &format!("rest {theme:?} {pos:?}"));
+            }
+        }
+    }
+
+    #[test]
+    fn opening_and_closing_keep_the_anchor() {
+        let (vw, vh) = (1728.0f32, 1117.0f32);
+        for theme in [Theme::Signal, Theme::Parchment, Theme::Feather] {
+            let mut letter = sample_letter(theme);
+            letter.position = Position::BottomRight;
+            let mut rt = open_runtime(letter.clone(), vw, vh);
+            let open_card = card_rect(&rt);
+
+            // Opening: the card layout already sits in the same corner it will open into.
+            rt.update(|s, _| {
+                s.phase = Phase::Opening;
+                s.anim_start = Some(0.0);
+                s.now = OPEN_SECS; // settle at the end of the opening animation
+            });
+            rt.frame(0.0);
+            rt.frame(0.016);
+            let opening_card = card_rect(&rt);
+            assert_anchored(opening_card, Position::BottomRight, vw, vh, &format!("opening {theme:?}"));
+            assert_eq!(opening_card, open_card, "opening {theme:?}: card should stay at its anchor");
+
+            // Closing: the destroy effect starts from the same anchored card position.
+            rt.update(|s, _| {
+                s.phase = Phase::Closing;
+                s.anim_start = Some(0.0);
+                s.now = 0.0;
+            });
+            rt.frame(0.0);
+            rt.frame(0.016);
+            let closing_card = card_rect(&rt);
+            assert_anchored(closing_card, Position::BottomRight, vw, vh, &format!("closing {theme:?}"));
+            assert_eq!(closing_card, open_card, "closing {theme:?}: card should stay at its anchor");
+        }
+    }
+
+    // ---- Auto-open / auto-close timers ------------------------------------------------
+
+    #[test]
+    fn auto_open_zero_opens_as_soon_as_the_envelope_lands() {
+        let mut e = env();
+        let mut letter = sample_letter(Theme::Signal);
+        letter.auto_open = Some(0.0);
+        e.current = Some(letter);
+        e.phase = Phase::Flying;
+        let mut tx = Tx::default();
+        assert!(poll(&mut e, 10.0, &mut tx));
+        assert_eq!(e.phase, Phase::Flying);
+        let landed = 10.0 + FLIGHT_SECS + 0.001;
+        let mut tx = Tx::default();
+        assert!(poll(&mut e, landed, &mut tx));
+        assert_eq!(e.phase, Phase::Opening, "auto_open 0 skips the resting wait");
+        assert!(tx.request_poll);
+        let open_start = landed + 0.4;
+        let mut tx = Tx::default();
+        assert!(poll(&mut e, open_start, &mut tx));
+        assert_eq!(e.phase, Phase::Opening);
+        let mut tx = Tx::default();
+        assert!(poll(&mut e, open_start + OPEN_SECS + 0.01, &mut tx));
+        assert_eq!(e.phase, Phase::Open);
+        assert!(e.open_started.is_some());
+    }
+
+    #[test]
+    fn auto_open_waits_n_seconds_after_landing_then_opens() {
+        let mut e = env();
+        let mut letter = sample_letter(Theme::Parchment);
+        letter.auto_open = Some(2.0);
+        e.current = Some(letter);
+        e.phase = Phase::Flying;
+        let mut tx = Tx::default();
+        poll(&mut e, 0.0, &mut tx);
+        let mut tx = Tx::default();
+        poll(&mut e, FLIGHT_SECS, &mut tx);
+        assert_eq!(e.phase, Phase::Resting, "not open at landing when n > 0");
+        // Polling the resting envelope keeps the frame loop alive for the countdown.
+        let mut tx = Tx::default();
+        assert!(poll(&mut e, FLIGHT_SECS + 0.016, &mut tx));
+        assert!(tx.request_poll, "pending auto-open must re-arm frames");
+        assert_eq!(e.phase, Phase::Resting);
+        let t0 = e.rest_started.expect("rest timer started");
+        let mut tx = Tx::default();
+        assert!(poll(&mut e, t0 + 1.9, &mut tx));
+        assert_eq!(e.phase, Phase::Resting);
+        let mut tx = Tx::default();
+        assert!(poll(&mut e, t0 + 2.0 + 0.001, &mut tx));
+        assert_eq!(e.phase, Phase::Opening);
+        assert!(tx.request_poll);
+        // Opening animation then reaches Open and starts the auto-close clock.
+        let mut tx = Tx::default();
+        poll(&mut e, t0 + 2.0 + 0.5, &mut tx);
+        let open_at = t0 + 2.0 + 0.5;
+        let mut tx = Tx::default();
+        poll(&mut e, open_at + OPEN_SECS + 0.01, &mut tx);
+        assert_eq!(e.phase, Phase::Open);
+        assert_eq!(e.open_started, Some(open_at + OPEN_SECS + 0.01));
+    }
+
+    #[test]
+    fn auto_close_dismisses_after_the_card_has_been_open_for_n_seconds() {
+        for theme in [Theme::Signal, Theme::Parchment, Theme::Feather] {
+            let close = close_secs(theme);
+            // User may open manually; auto_close still counts from when the card opens.
+            let mut e = env();
+            let mut letter = sample_letter(theme);
+            letter.auto_close = Some(3.0);
+            e.current = Some(letter);
+            e.phase = Phase::Open;
+            let mut tx = Tx::default();
+            assert!(poll(&mut e, 100.0, &mut tx), "{theme:?}: timer pending must keep polling");
+            assert!(tx.request_poll);
+            assert_eq!(e.phase, Phase::Open);
+            let opened = e.open_started.unwrap();
+            let mut tx = Tx::default();
+            assert!(poll(&mut e, opened + 2.9, &mut tx));
+            assert_eq!(e.phase, Phase::Open, "{theme:?}");
+            let t_close = opened + 3.0 + 0.001;
+            let mut tx = Tx::default();
+            assert!(poll(&mut e, t_close, &mut tx));
+            assert_eq!(e.phase, Phase::Closing, "{theme:?}");
+            // The closing animation arms on the next frame, then finishes after its duration.
+            let armed = t_close + 0.016;
+            let mut tx = Tx::default();
+            assert!(poll(&mut e, armed, &mut tx));
+            assert!(tx.request_poll);
+            let mut tx = Tx::default();
+            assert!(poll(&mut e, armed + close + 0.01, &mut tx));
+            assert_eq!(e.phase, Phase::Idle, "{theme:?}");
+            assert!(e.current.is_none());
+            assert!(!e.flags.showing.load(Ordering::SeqCst));
+        }
+    }
+
+    #[test]
+    fn manual_open_still_honours_auto_close_and_cancels_auto_open() {
+        let mut e = env();
+        let mut letter = sample_letter(Theme::Signal);
+        letter.auto_open = Some(30.0);
+        letter.auto_close = Some(2.0);
+        e.current = Some(letter);
+        e.phase = Phase::Resting;
+        let mut tx = Tx::default();
+        poll(&mut e, 50.0, &mut tx);
+        assert_eq!(e.phase, Phase::Resting);
+        e.begin_open(); // user clicks the envelope before the 30 s auto-open
+        assert_eq!(e.phase, Phase::Opening);
+        let mut tx = Tx::default();
+        poll(&mut e, 50.1, &mut tx);
+        let mut tx = Tx::default();
+        poll(&mut e, 50.1 + OPEN_SECS + 0.01, &mut tx);
+        assert_eq!(e.phase, Phase::Open);
+        let opened = e.open_started.unwrap();
+        let mut tx = Tx::default();
+        poll(&mut e, opened + 2.01, &mut tx);
+        assert_eq!(e.phase, Phase::Closing);
+    }
+
+    #[test]
+    fn auto_play_letters_without_timers_do_not_keep_polling() {
+        for phase in [Phase::Resting, Phase::Open] {
+            let mut e = env();
+            e.current = Some(sample_letter(Theme::Signal));
+            e.phase = phase;
+            let mut tx = Tx::default();
+            assert!(!poll(&mut e, 1.0, &mut tx));
+            assert!(!tx.request_poll, "{phase:?}");
         }
     }
 

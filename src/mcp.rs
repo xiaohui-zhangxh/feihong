@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use crate::model::{Flags, PortPolicy};
 use crate::server::{Deliver, OnChange};
 
-pub const APP_VERSION: &str = "0.6.0";
+pub const APP_VERSION: &str = "0.7.0";
 const MCP_PROTOCOL_DEFAULT: &str = "2025-06-18";
 const MCP_PROTOCOL_KNOWN: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -381,7 +381,7 @@ fn dispatch(
                     "protocolVersion": version,
                     "capabilities": { "tools": { "listChanged": false } },
                     "serverInfo": { "name": "feihong", "title": "飞鸿 Feihong", "version": APP_VERSION },
-                    "instructions": "飞鸿（Feihong）是用户 Mac 顶部状态栏里的通知应用。用 send_letter 可以把一封信递到用户屏幕正中央；get_status 可查询是否免打扰/暂停与接入情况。免打扰开启时信件会被拒绝（不接收也不暂存）；暂停接收时同样会被拒绝。主题：parchment 通用默认，signal 技术/发布/自动化，feather 中国古风竖排短笺。"
+                    "instructions": "飞鸿（Feihong）是用户 Mac 顶部状态栏里的通知应用。用 send_letter 可以把一封信递到用户屏幕（默认居中，可用 position 指定四个角落；可用 auto_open / auto_close 自动打开与自动消失做屏幕消息自动播放）；get_status 可查询是否免打扰/暂停与接入情况。免打扰开启时信件会被拒绝（不接收也不暂存）；暂停接收时同样会被拒绝。主题：parchment 通用默认，signal 技术/发布/自动化，feather 中国古风竖排短笺。"
                 }),
             ))
         }
@@ -412,7 +412,7 @@ fn tool_definitions() -> Value {
         {
             "name": "send_letter",
             "title": "递一封信到用户屏幕",
-            "description": "Send a letter to the user's Mac screen as an envelope notification that flies in and waits to be opened. Use it when something is worth interrupting the user: a task is finished, a decision or input is needed, a reminder, a milestone, or a concise result summary. One letter per meaningful event; never for tiny progress steps. Privacy: the title and body are visible on screen, so never include passwords, keys, tokens or other secrets. Returns status 'accepted' (delivered, flying in now). If the user has Do Not Disturb on, the letter is rejected without being stored (isError true, status 'dnd'); if receiving is paused, it is also rejected (isError true, status 'paused'). In those cases tell the user which setting is blocking delivery and ask them to turn it off in the menu-bar menu before sending again.",
+            "description": "Send a letter to the user's Mac screen as an envelope notification that flies in and waits to be opened. Use it when something is worth interrupting the user: a task is finished, a decision or input is needed, a reminder, a milestone, or a concise result summary. One letter per meaningful event; never for tiny progress steps. Optional auto_open / auto_close / position turn it into an auto-playing screen message: open by itself on arrival (auto_open 0/true) or after n seconds, disappear after n seconds, and anchor to center or a screen corner. Privacy: the title and body are visible on screen, so never include passwords, keys, tokens or other secrets. Returns status 'accepted' (delivered, flying in now). If the user has Do Not Disturb on, the letter is rejected without being stored (isError true, status 'dnd'); if receiving is paused, it is also rejected (isError true, status 'paused'). In those cases tell the user which setting is blocking delivery and ask them to turn it off in the menu-bar menu before sending again.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -445,6 +445,24 @@ fn tool_definitions() -> Value {
                     "sent_at": {
                         "type": "string",
                         "description": "Optional RFC 3339 timestamp (for example 2026-12-25T09:30:00+08:00). Defaults to now."
+                    },
+                    "auto_open": {
+                        "type": ["number", "boolean"],
+                        "minimum": 0,
+                        "maximum": 3600,
+                        "description": "Auto-open the letter: a number n opens the envelope by itself n seconds after it lands (0 = open as soon as it lands); true is the same as 0; false or omitted waits for the user to click. Combine with auto_close for auto-playing screen messages (e.g. while watching TV)."
+                    },
+                    "auto_close": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 3600,
+                        "description": "Auto-dismiss: seconds the opened card stays on screen before it closes by itself (and plays the destroy effect). Omitted waits for the user to close it. Only counts after the card is open."
+                    },
+                    "position": {
+                        "type": "string",
+                        "enum": ["center", "top-left", "top-right", "bottom-left", "bottom-right"],
+                        "default": "center",
+                        "description": "Where the envelope and card appear on the display: center (default) or one of the four corners with a safe margin. The flight, open and destroy animations follow the same anchor."
                     }
                 },
                 "required": ["title"]
@@ -647,11 +665,16 @@ const SETUP_TEMPLATE: &str = r#"# 飞鸿 Feihong · AI 接入与使用提示（/
 | `sender` | 否 | `AI 助手` | 寄信人；建议填你自己的名字（如 `OpenCode`、`Claude`） |
 | `recipient` | 否 | `你` | 收信人 |
 | `sent_at` | 否 | 此刻 | 可选，RFC 3339 时间 |
+| `auto_open` | 否 | 未设置 | 自动打开：数字 n = 信封落定后 n 秒自动拆开（0 或 `true` = 落定即打开）；`false` / 省略 = 等用户点击 |
+| `auto_close` | 否 | 未设置 | 自动消失：信纸打开后 n 秒自动收起并播放销毁特效（0–3600 秒）；省略 = 等用户关闭 |
+| `position` | 否 | `center` | 位置：`center`（居中）、`top-left`、`top-right`、`bottom-left`、`bottom-right`；信封、信纸与销毁特效都在这个位置 |
 
 `theme` 怎么选：
 - `parchment`（羊皮纸 · 火漆）：默认；日常、正式、通用消息。
 - `signal`（光讯 · 科技未来）：技术、发布、构建、自动化、监控、研发进展。
 - `feather`（尺素 · 飞鸽传书）：中国古风短笺，宣纸竖排从右往左读；适合仪式感、个人问候、中文短句，建议正文 ≤60 字；长文会先让竖列变高、再加宽卡片，仍放不下时可左右滑动展读，链接列在下方「笺注」。
+
+**自动播放与位置**：`auto_open` + `auto_close` + `position` 可以把信变成不需要点击的屏幕消息：例如看剧时提醒 `{"theme":"signal","position":"top-right","auto_open":0,"auto_close":6}` 会从屏幕右上角飞入、自动拆开、6 秒后自动收起；用 `center` 则居中显示。`auto_open` 的数字从信封落定后起算；`auto_close` 从信纸打开后起算。OpenCode 的任务开始/结束自动通知见仓库里的 `integrations/opencode/feihong-notify` 插件。
 
 **链接与长信**：标题或正文里的 `https://…` / `www.…` / `mailto:…` 以及 Markdown 链接 `[文字](https://…)` 会在拆信后变成可点击的链接（悬停高亮、手型光标，点击用默认浏览器打开，不会收起信）；句末标点不算链接的一部分。卡片宽度随内容自动调整（短笺保持原宽，长信最宽 720–760 pt，尺素最宽 1000 pt），高度不超过屏幕，超长正文在信纸内滚动或左右滑动，底部「收起 / 折起 / 合笺」按钮始终可见。写给 AI 的建议：链接给完整的 `https://` 地址或 `[文字](url)`，不要只写裸域名。
 
@@ -805,6 +828,9 @@ mod tests {
         assert!(names.contains(&"send_letter"));
         assert!(names.contains(&"get_status"));
         let send = tools.iter().find(|t| t["name"] == "send_letter").unwrap();
+        for key in ["auto_open", "auto_close", "position"] {
+            assert!(send["inputSchema"]["properties"].get(key).is_some(), "missing {key}");
+        }
         let theme_enum = send["inputSchema"]["properties"]["theme"]["enum"].as_array().unwrap();
         assert!(theme_enum.iter().any(|v| v == "signal"));
         assert!(theme_enum.iter().any(|v| v == "parchment"));
@@ -888,6 +914,8 @@ mod tests {
         assert!(md.contains("免打扰时不接收"));
         assert!(md.contains("https://…"));
         assert!(md.contains("笺注"));
+        assert!(md.contains("auto_open"));
+        assert!(md.contains("bottom-right"));
         assert!(md.contains(&setup_prompt(7421)));
         let html = setup_html(7420, 7421);
         assert!(html.starts_with("<!doctype html>"));
