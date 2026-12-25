@@ -324,6 +324,18 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
 - 一个坑：OpenCode 会为每个已打开 location 加载一份插件实例，`ctx.event.subscribe` 的流并不按 location 过滤，第一版直接订阅导致同一事件被 N 个实例各发一封（实测重复 10+ 封）。现在用 `globalThis.__feihongNotifyListener` 共享一个监听与引用计数，只保留一份事件流；实测一次任务只产生「开始」「结束」各一封。
 - 本机接入方式：把仓库 `integrations/opencode/feihong-notify` 软链到 `~/.config/opencode/plugins/feihong-notify`，并在 `~/.config/opencode/opencode.json` 的 `plugins` 里加 `{"package":"./plugins/feihong-notify","options":{...}}`；配置热加载即生效。配置项与安装方式见插件目录的 `README.md`。
 
+## README 首图动画（`docs/hero`）
+
+仓库 README 的第一张图 `docs/preview.gif` 是一段 12.6 秒循环的实机动画（900×506，20 fps，约 5.0 MB），静态海报在 `docs/preview.webp`（1800×1013）：
+
+1. **羊皮纸 · 居中**：信封飞入、落定 → 鼠标点击火漆印 → 拆信成信纸 → 点「折起」→ 金色光斑散开；
+2. **光讯（右上角）+ 尺素（左下角）**：两封信先后飞入角落，自动打开、自动消失；
+3. **落款**：飞鸿 + 「信」朱印 + FEIHONG + 「让 AI 把信递到你的屏幕上」+ 三套主题与能力，随后淡出接回循环。
+
+- 信封、信纸、飞入 / 拆信 / 销毁特效全部是飞鸿自己的渲染帧：`docs/hero/capture.sh` 用 debug 版 headless 录 2x / 30 fps / ProRes 4444（带 alpha）的 `flow-<theme>.mov` 与 `fly-<theme>.mov`，`docs/hero/prepare.py` 按阶段截帧、裁剪、缩放到舞台尺寸，`docs/hero/render.py` 用 Playwright 逐帧截图（2400×1350）并由 ffmpeg + ImageMagick 编成 GIF。只有光标、点击波纹、字幕、背景和落款是网页层。
+- 重新生成：`cargo build && docs/hero/capture.sh && python3 docs/hero/prepare.py && python3 docs/hero/render.py --all --encode`；只看某几个时间点用 `python3 docs/hero/render.py --stills 1.2,4.1,8.6,11.4`。构建缓存 `docs/hero/build/` 不入库。
+- 详细取舍与调参入口（时间轴、文案、显示比例、帧区间、GIF 尺寸 / 色数）见 `docs/hero/README.md`。
+
 ## 验证
 
 - `cargo test`：60 个单元测试通过，覆盖队列 / 免打扰不接收 / 收信轮转 / 关闭与销毁（逐主题时长、每帧 `request_poll` 重新挂起）/ TCP 协议解析与拒绝 / MCP / `/setup` / 菜单项 / 图标亮灭，以及 0.6.0 与 0.7.0 新增的：
@@ -338,6 +350,7 @@ python3 scripts/send.py --theme feather --icon '信' --title '发布之期已定
   - `docs/verification/long-{signal,parchment,feather}.png`：带 4 个链接的「交互体验学习」长信（1728×1117）——光讯 760 pt、羊皮纸 720 pt、尺素 694 pt（标题列 + 竖列 + 笺注四条可点链接）。
   - `docs/verification/scroll-{signal,parchment,feather}.png`：更长的「本周学习备忘」信在 1280×700 下的滚动状态——页眉 / 页脚固定、正文滚动、底边渐隐与提示文案；尺素在 1280×700 下进入横向滚动并停在最右的标题列（开头）。
   - 无头信纸场景新增：`long-*`（链接长信）、`scroll-*`（超长滚动样张）、`close-long-*`（宽 / 高卡片的销毁动画）、`corner-*`（四角落位置样张）。
+- README 首图动画：真实录屏素材（`flow/fly-*.mov`，2x / 30 fps / ProRes 4444 RGBA）+ 网页舞台合成 252 帧（2400×1350 主帧）→ 900×506 / 20 fps / 160 色 GIF（约 5.0 MB，12.6 秒），首尾帧近乎一致（仅浮尘差异，可无缝循环）；抽检 12 个时间点的 GIF 帧无缺帧 / 花屏。
 - 0.7.0 实机验证：TCP 发 `position: "bottom-right"`、`auto_open: 0`、`auto_close: 3` 的羊皮纸信，2.7 秒时截到右下角已自动打开，8 秒后同角落已收起消失；OpenCode 插件 `opencode run` 实测自动发出「任务开始 · …」（右上角）与「任务完成 · …」（居中）两封并自动消失，修复前多实例重复发信的问题已用单监听引用计数解决（现在每次任务各 1 封）。
 - 无头渲染快照（`docs/verification/rest-*.png`、`open-*.png`）：
   ```sh
@@ -395,6 +408,8 @@ scripts/demo.sh / build-app.sh 三封演示 / 打包 .app + 安装包（zip/dmg�
 packaging/                     安装说明.txt、安装飞鸿.command、dmg-settings.py（DMG 窗口布局）
 docs/INSTALL.md                未签名分发安装说明（给收件人 + 常见问题）
 docs/setup.md                  /setup 提示词静态副本（默认端口）
+docs/preview.gif / .webp       README 首图动画（900×506，12.6 秒）与静态海报（1800×1013）
+docs/hero/                     首图动画的源码与管线：capture.sh / prepare.py / index.html + hero.css + hero.js / render.py / README.md
 integrations/opencode/feihong-notify/  OpenCode v2 插件：任务开始 / 结束自动递信（自动打开 + 自动消失 + 位置可选）
 docs/verification/             验证截图：rest / open / long / scroll / close（含 *-long）/ flight / dmg / icon 等
 docs/style-tile.html / .png    双方向视觉风格板（rev.02）

@@ -3,3 +3,6 @@
 .DS_Store
 *.log
 __pycache__/
+
+# hero animation build artifacts
+docs/hero/build/

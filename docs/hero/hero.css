@@ -1,0 +1,158 @@
+@font-face { font-family: "Noto Sans SC"; src: url("../../assets/fonts/NotoSansSC-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Noto Sans SC"; src: url("../../assets/fonts/NotoSansSC-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "Noto Serif SC"; src: url("../../assets/fonts/NotoSerifSC-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Noto Serif SC"; src: url("../../assets/fonts/NotoSerifSC-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "Ma Shan Zheng"; src: url("../../assets/fonts/MaShanZheng-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Feihong Kai"; src: url("../../assets/fonts/FeihongKai-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "Chakra Petch"; src: url("../../assets/fonts/ChakraPetch-SemiBold.ttf") format("truetype"); font-weight: 600; }
+@font-face { font-family: "Chakra Petch"; src: url("../../assets/fonts/ChakraPetch-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "Cinzel"; src: url("../../assets/fonts/Cinzel-SemiBold.ttf") format("truetype"); font-weight: 600; }
+@font-face { font-family: "EB Garamond"; src: url("../../assets/fonts/EBGaramond-Medium.ttf") format("truetype"); font-weight: 500; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #000; }
+body { font-family: "Noto Sans SC", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+
+#stage {
+  position: relative;
+  width: 1200px;
+  height: 675px;
+  overflow: hidden;
+  background: #080b12;
+  isolation: isolate;
+}
+
+/* ---------- backdrop ---------- */
+.bg {
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(115% 95% at 50% 44%, #121927 0%, #0d121c 40%, #090c13 72%, #06080d 100%);
+}
+.bg .vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(90% 85% at 50% 46%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.bg .glow { position: absolute; border-radius: 50%; opacity: 0; pointer-events: none; }
+#glow-warm {
+  left: 600px; top: 332px; width: 820px; height: 680px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(228, 174, 96, 0.20), rgba(228, 174, 96, 0.07) 42%, transparent 72%);
+}
+#glow-cyan {
+  left: 1004px; top: 184px; width: 560px; height: 520px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(92, 208, 238, 0.18), rgba(92, 208, 238, 0.05) 46%, transparent 72%);
+}
+#glow-verm {
+  left: 188px; top: 494px; width: 600px; height: 600px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(218, 126, 86, 0.15), rgba(218, 126, 86, 0.05) 46%, transparent 72%);
+}
+#glow-lock {
+  left: 600px; top: 330px; width: 1000px; height: 640px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(232, 186, 112, 0.13), rgba(232, 186, 112, 0.045) 46%, transparent 74%);
+}
+.dust { position: absolute; left: 0; top: 0; border-radius: 50%; z-index: 5; pointer-events: none; }
+
+/* ---------- menu bar ---------- */
+.menubar {
+  position: absolute; left: 0; right: 0; top: 0; height: 32px; z-index: 60;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px 0 20px;
+  background: linear-gradient(180deg, rgba(6, 8, 13, 0.86), rgba(7, 9, 14, 0.66));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.mb-left {
+  font-family: "Noto Sans SC"; font-weight: 700; font-size: 12.5px; letter-spacing: 0.14em;
+  color: rgba(231, 227, 217, 0.62);
+}
+.mb-right { display: flex; align-items: center; gap: 10px; }
+.tray { position: relative; width: 21px; height: 21px; display: flex; align-items: center; justify-content: center; color: rgba(236, 236, 240, 0.82); }
+.tray svg { display: block; }
+.tray .dot {
+  position: absolute; right: -1px; top: 1px; width: 6.5px; height: 6.5px; border-radius: 50%;
+  background: #ffd27a; box-shadow: 0 0 9px 1.5px rgba(255, 196, 98, 0.75);
+  opacity: 0;
+}
+.mb-clock {
+  font-family: "Chakra Petch"; font-weight: 500; font-size: 12.5px; letter-spacing: 0.05em;
+  color: rgba(231, 227, 217, 0.66);
+}
+
+/* ---------- real app frames ---------- */
+.applayer { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.frame { position: absolute; width: 0; height: 0; transform-origin: 0 0; display: none; }
+.frame img { position: absolute; display: block; max-width: none; }
+#frame-parchment { left: 600px; top: 330px; transform: scale(0.84); }
+#frame-signal { left: 1004px; top: 184px; transform: scale(0.58); }
+#frame-feather { left: 188px; top: 494px; transform: scale(0.58); }
+
+/* ---------- captions ---------- */
+.cap-a {
+  position: absolute; left: 0; right: 0; bottom: 42px; z-index: 30;
+  text-align: center; opacity: 0;
+  font-family: "Noto Serif SC"; font-weight: 400; font-size: 21px; letter-spacing: 0.15em;
+  color: #d9d1bf; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.65);
+  padding-left: 0.15em;
+}
+.cap-b { position: absolute; left: 0; right: 0; top: 283px; z-index: 30; text-align: center; opacity: 0; }
+.cap-b1 {
+  font-family: "Noto Serif SC"; font-weight: 400; font-size: 28px; letter-spacing: 0.13em;
+  color: #ede5d5; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6); padding-left: 0.13em;
+}
+.cap-b2 {
+  margin-top: 17px;
+  font-family: "Noto Sans SC"; font-weight: 400; font-size: 16px; letter-spacing: 0.32em;
+  color: #9aa3b5; padding-left: 0.32em;
+}
+
+/* ---------- final lockup ---------- */
+.lockup { position: absolute; left: 0; right: 0; top: 226px; z-index: 30; text-align: center; opacity: 0; }
+.lock-brand { display: flex; align-items: flex-start; justify-content: center; gap: 16px; }
+.brand-cn {
+  font-family: "Ma Shan Zheng"; font-weight: 400; font-size: 136px; line-height: 1.02;
+  color: #f5eddc;
+  text-shadow: 0 0 48px rgba(240, 198, 122, 0.28), 0 3px 0 rgba(0, 0, 0, 0.28);
+  letter-spacing: 0.02em;
+}
+.brand-seal {
+  margin-top: 22px;
+  width: 38px; height: 38px; border-radius: 6px;
+  background: #a5271f; color: #f8e8cd;
+  font-family: "Noto Serif SC"; font-weight: 700; font-size: 23px; line-height: 38px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14), 0 5px 14px rgba(0, 0, 0, 0.35);
+  transform: rotate(-3.5deg);
+}
+.brand-en {
+  margin-top: 8px; font-family: "Cinzel"; font-weight: 600; font-size: 20px;
+  letter-spacing: 0.6em; padding-left: 0.6em; color: #d7b173;
+}
+.lock-tagline {
+  margin-top: 30px; font-family: "Noto Serif SC"; font-weight: 400; font-size: 27px;
+  letter-spacing: 0.17em; padding-left: 0.17em; color: #ece4d3;
+}
+.lock-meta {
+  margin-top: 27px; display: flex; align-items: center; justify-content: center; gap: 23px;
+  font-family: "Noto Sans SC"; font-weight: 400; font-size: 15px; letter-spacing: 0.15em;
+  color: #98a0b2;
+}
+.lock-meta .ml { display: inline-flex; align-items: center; gap: 9px; }
+.lock-meta .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.dot.cyan { background: #79d8ec; box-shadow: 0 0 8px rgba(96, 208, 236, 0.5); }
+.dot.gold { background: #d8b16c; box-shadow: 0 0 8px rgba(216, 177, 108, 0.45); }
+.dot.verm { background: #cf5a45; box-shadow: 0 0 8px rgba(207, 90, 69, 0.45); }
+.lock-meta .sep { width: 1px; height: 12px; background: rgba(255, 255, 255, 0.15); }
+
+/* ---------- cursor & click feedback ---------- */
+.cursor { position: absolute; left: 0; top: 0; z-index: 45; transform-origin: 2px 2px; display: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55)); }
+.clickfx { position: absolute; z-index: 44; left: 0; top: 0; pointer-events: none; }
+.clickfx .ring {
+  position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%;
+  border: 1.6px solid rgba(255, 238, 205, 0.95); opacity: 0;
+}
+.clickfx .ring.r2 { border-width: 1px; border-color: rgba(255, 238, 205, 0.55); }
+.clickfx .core {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 246, 226, 0.95), rgba(255, 222, 160, 0.0) 70%); opacity: 0;
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1200">
+<title>飞鸿 Feihong — hero</title>
+<link rel="stylesheet" href="hero.css">
+</head>
+<body>
+<div id="stage">
+  <div class="bg">
+    <div class="vignette"></div>
+    <div class="glow" id="glow-warm"></div>
+    <div class="glow" id="glow-cyan"></div>
+    <div class="glow" id="glow-verm"></div>
+    <div class="glow" id="glow-lock"></div>
+  </div>
+  <div id="dust"></div>
+
+  <div class="applayer">
+    <div class="frame" id="frame-parchment"><img alt=""></div>
+    <div class="frame" id="frame-signal"><img alt=""></div>
+    <div class="frame" id="frame-feather"><img alt=""></div>
+  </div>
+
+  <div class="cap-a" id="capA1">AI 发来一封信，飞到你的屏幕上</div>
+  <div class="cap-a" id="capA2">点开，是一张精美的信纸</div>
+  <div class="cap-b" id="capB">
+    <div class="cap-b1">也能自动打开、自动消失</div>
+    <div class="cap-b2">停在屏幕角落，不挡画面</div>
+  </div>
+
+  <div class="lockup" id="lockup">
+    <div class="lock-brand">
+      <span class="brand-cn">飞鸿</span>
+      <span class="brand-seal">信</span>
+    </div>
+    <div class="brand-en">FEIHONG</div>
+    <div class="lock-tagline">让 AI 把信递到你的屏幕上</div>
+    <div class="lock-meta">
+      <span class="ml"><i class="dot cyan"></i>光讯</span>
+      <span class="ml"><i class="dot gold"></i>羊皮纸</span>
+      <span class="ml"><i class="dot verm"></i>尺素</span>
+      <span class="sep"></span>
+      <span class="ml">自动打开 · 自动消失 · 四角落</span>
+    </div>
+  </div>
+
+  <div class="clickfx" id="click1">
+    <div class="ring r1"></div><div class="ring r2"></div><div class="core"></div>
+  </div>
+  <div class="clickfx" id="click2">
+    <div class="ring r1"></div><div class="ring r2"></div><div class="core"></div>
+  </div>
+
+  <div class="cursor" id="cursor">
+    <svg width="25" height="31" viewBox="0 0 25 31" aria-hidden="true">
+      <path d="M2.6 1.8 L2.6 24.4 L8.1 19.2 L11.8 27.6 L15.3 26 L11.6 17.8 L19.3 17.6 Z"
+            fill="#0c0e13" stroke="#f5f2ea" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <div class="menubar">
+    <div class="mb-left">飞鸿</div>
+    <div class="mb-right">
+      <span class="tray">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.6" y="5.2" width="18.8" height="13.6" rx="2.8"/>
+          <path d="M3.8 7.6 L12 13.1 L20.2 7.6"/>
+        </svg>
+        <i class="dot" id="trayDot"></i>
+      </span>
+      <span class="mb-clock">12:11</span>
+    </div>
+  </div>
+</div>
+<script src="build/manifest.js"></script>
+<script src="hero.js"></script>
+</body>
+</html>
