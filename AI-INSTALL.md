@@ -66,8 +66,8 @@ rm -rf "$TMP"
 MCP_URL=""
 SETUP_URL=""
 for i in $(seq 1 40); do
-  PORTS="$(lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | grep -w feihong | sed -E 's/.*:([0-9]+) \(LISTEN\).*/\1/' | sort -u)"
-  for p in $PORTS; do
+  # 先从 lsof 找飞鸿占用的端口，同时兜底扫 7421–7431（默认从 7421 起自动加一）
+  for p in $(lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | grep -w feihong | sed -E 's/.*:([0-9]+) \(LISTEN\).*/\1/' | sort -u) $(seq 7421 7431); do
     if H="$(curl -fsS --max-time 1 "http://127.0.0.1:$p/health" 2>/dev/null)" \
       && printf '%s' "$H" | grep -q '"app":"feihong"'; then
       MCP_URL="$(printf '%s' "$H" | sed -nE 's/.*"mcp":"([^"]+)".*/\1/p')"
