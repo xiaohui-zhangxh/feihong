@@ -8,15 +8,134 @@
 </head>
 <body>
 <div id="stage">
-  <div class="bg">
-    <div class="vignette"></div>
-    <div class="glow" id="glow-warm"></div>
-    <div class="glow" id="glow-cyan"></div>
-    <div class="glow" id="glow-verm"></div>
-    <div class="glow" id="glow-lock"></div>
+  <!-- Desktop wallpaper: original dusk-ridge scene drawn for the hero -->
+  <div class="desktop">
+    <svg class="wallpaper" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0c1730"/>
+          <stop offset="0.30" stop-color="#1a2852"/>
+          <stop offset="0.52" stop-color="#39386f"/>
+          <stop offset="0.66" stop-color="#744a74"/>
+          <stop offset="0.77" stop-color="#bf6a63"/>
+          <stop offset="0.86" stop-color="#e79a6d"/>
+          <stop offset="1" stop-color="#f2b47f"/>
+        </linearGradient>
+        <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#fff1d6" stop-opacity="0.95"/>
+          <stop offset="0.16" stop-color="#ffd49c" stop-opacity="0.72"/>
+          <stop offset="0.42" stop-color="#ff9f79" stop-opacity="0.28"/>
+          <stop offset="1" stop-color="#ff8f70" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6e5587"/>
+          <stop offset="1" stop-color="#4a3d70"/>
+        </linearGradient>
+        <linearGradient id="ridgeMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3f3468"/>
+          <stop offset="1" stop-color="#2b2552"/>
+        </linearGradient>
+        <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#262049"/>
+          <stop offset="1" stop-color="#15122f"/>
+        </linearGradient>
+        <linearGradient id="ridgeFore" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#121029"/>
+          <stop offset="1" stop-color="#090a1b"/>
+        </linearGradient>
+        <filter id="blurClouds"><feGaussianBlur stdDeviation="9"/></filter>
+        <filter id="blurRim"><feGaussianBlur stdDeviation="2.2"/></filter>
+      </defs>
+
+      <rect width="1200" height="675" fill="url(#sky)"/>
+
+      <!-- stars -->
+      <g fill="#e6edff">
+        <circle cx="74" cy="64" r="1" opacity=".65"/>
+        <circle cx="148" cy="112" r=".8" opacity=".45"/>
+        <circle cx="212" cy="54" r="1.1" opacity=".55"/>
+        <circle cx="286" cy="96" r=".7" opacity=".4"/>
+        <circle cx="358" cy="48" r="1" opacity=".6"/>
+        <circle cx="432" cy="120" r=".8" opacity=".45"/>
+        <circle cx="506" cy="70" r="1.1" opacity=".5"/>
+        <circle cx="574" cy="136" r=".7" opacity=".4"/>
+        <circle cx="642" cy="52" r="1" opacity=".65"/>
+        <circle cx="716" cy="102" r=".8" opacity=".45"/>
+        <circle cx="786" cy="58" r="1.1" opacity=".55"/>
+        <circle cx="858" cy="128" r=".7" opacity=".4"/>
+        <circle cx="928" cy="72" r="1" opacity=".6"/>
+        <circle cx="1002" cy="116" r=".8" opacity=".42"/>
+        <circle cx="1072" cy="54" r="1.1" opacity=".55"/>
+        <circle cx="1138" cy="98" r=".7" opacity=".4"/>
+        <circle cx="1182" cy="158" r=".9" opacity=".45"/>
+        <circle cx="112" cy="182" r=".7" opacity=".35"/>
+        <circle cx="478" cy="196" r=".8" opacity=".32"/>
+        <circle cx="884" cy="198" r=".8" opacity=".36"/>
+        <circle cx="1058" cy="204" r=".7" opacity=".32"/>
+      </g>
+
+      <!-- low sun and hazy clouds -->
+      <circle cx="962" cy="338" r="236" fill="url(#sunGlow)"/>
+      <circle cx="962" cy="338" r="30" fill="#ffe9c4" opacity="0.95"/>
+      <g filter="url(#blurClouds)">
+        <ellipse cx="268" cy="300" rx="230" ry="11" fill="#c98ba2" opacity=".42"/>
+        <ellipse cx="566" cy="334" rx="250" ry="12" fill="#a06a95" opacity=".4"/>
+        <ellipse cx="1024" cy="300" rx="210" ry="10" fill="#f0b18f" opacity=".45"/>
+        <ellipse cx="826" cy="376" rx="230" ry="9" fill="#ffbe93" opacity=".32"/>
+      </g>
+
+      <!-- mountain ridges -->
+      <path fill="url(#ridgeFar)" d="M0 436 C 86 412, 160 398, 250 418 C 326 436, 398 402, 498 392 C 590 383, 660 420, 750 424 C 840 428, 920 396, 1010 398 C 1092 400, 1150 418, 1200 412 L1200 675 L0 675 Z"/>
+      <path fill="none" stroke="#ffcfae" stroke-opacity=".22" stroke-width="1.4" filter="url(#blurRim)" d="M700 424 C 800 426, 900 398, 1008 398 C 1088 400, 1150 416, 1200 412"/>
+      <path fill="url(#ridgeMid)" d="M0 490 C 80 472, 152 448, 238 457 C 332 467, 412 488, 502 476 C 604 462, 692 442, 792 454 C 882 464, 962 482, 1052 470 C 1112 462, 1160 466, 1200 470 L1200 675 L0 675 Z"/>
+      <path fill="none" stroke="#ffc8a6" stroke-opacity=".16" stroke-width="1.4" filter="url(#blurRim)" d="M640 462 C 700 450, 760 448, 800 454 C 880 464, 960 482, 1050 470 C 1110 462, 1160 466, 1200 470"/>
+      <path fill="url(#ridgeNear)" d="M0 548 C 110 514, 200 522, 300 538 C 400 554, 500 530, 620 520 C 730 510, 830 532, 940 544 C 1030 554, 1110 540, 1200 526 L1200 675 L0 675 Z"/>
+      <path fill="url(#ridgeFore)" d="M0 604 C 140 576, 280 586, 420 596 C 560 606, 680 590, 820 582 C 940 575, 1070 586, 1200 594 L1200 675 L0 675 Z"/>
+    </svg>
+    <div class="wall-dim"></div>
+    <div class="wall-topshade"></div>
+    <div class="wall-botshade"></div>
   </div>
+
+  <!-- AI assistant window on the desktop -->
+  <div class="app-window" id="aiWindow">
+    <div class="win-bar">
+      <div class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+      <div class="win-title">OpenCode — 用飞鸿递信</div>
+    </div>
+    <div class="win-body">
+      <div class="chat-head">
+        <span class="chat-brand"><span class="star">✦</span>OpenCode</span>
+        <span class="mcp-pill"><i class="live"></i>MCP · 飞鸿 已接入</span>
+      </div>
+      <div class="user-bubble">帮我把今晚 8 点发布窗口已确认的消息告诉老板</div>
+      <div class="assistant">
+        <div class="avatar">✦</div>
+        <div class="amsg">
+          <div class="aname">AI 助手</div>
+          <div class="atext">好的，这就用飞鸿递一封信到你的屏幕。</div>
+          <div class="tool-card">
+            <div class="tool-row">
+              <span class="tool-dot"></span>
+              <span class="tool-name">feihong · send_letter</span>
+              <span class="ok">✓ 已发送</span>
+            </div>
+            <div class="tool-code">{ "theme": "parchment", "title": "今晚 8 点发布窗口已确认" }</div>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <span class="ph">给 AI 发消息…</span>
+        <span class="send-btn">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg>
+        </span>
+      </div>
+    </div>
+  </div>
+
   <div id="dust"></div>
 
+  <!-- real Feihong frames (transparent, 2x assets) -->
   <div class="applayer">
     <div class="frame" id="frame-parchment"><img alt=""></div>
     <div class="frame" id="frame-signal"><img alt=""></div>
@@ -30,6 +149,43 @@
     <div class="cap-b2">停在屏幕角落，不挡画面</div>
   </div>
 
+  <!-- dock -->
+  <div class="dock" id="dock">
+    <span class="dock-ic ic-finder running">
+      <svg viewBox="0 0 36 36"><path d="M18 5v26" stroke="rgba(8,30,70,.22)" stroke-width="1.4"/><path d="M9.6 21.4c2.6 3.8 5.4 5.5 8.4 5.5s5.8-1.7 8.4-5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="11.3" y="11" width="2.2" height="6.2" rx="1.1" fill="#0b2a5c"/><rect x="22.5" y="11" width="2.2" height="6.2" rx="1.1" fill="#fff"/></svg>
+    </span>
+    <span class="dock-ic ic-safari running">
+      <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="12.6" fill="#f7fbff" stroke="#2a91ec" stroke-width="1.7"/><g stroke="#9db4c9" stroke-width="1.1"><path d="M18 7.2v2.2M18 26.6v2.2M7.2 18h2.2M26.6 18h2.2"/></g><path d="M23.7 12.3l-3.7 7.7-7.7 3.7 3.7-7.7z" fill="#ef4b4b"/><path d="M12.3 23.7l3.7-7.7 3.5 3.5z" fill="#fff" opacity=".92"/></svg>
+    </span>
+    <span class="dock-ic ic-messages running">
+      <svg viewBox="0 0 36 36"><path d="M18 8.6c-5.5 0-9.6 3.5-9.6 8 0 2.6 1.4 4.9 3.7 6.4-.2 1.4-.9 2.8-2 3.8 2.1-.2 4-.9 5.5-2 .8.2 1.6.3 2.4.3 5.5 0 9.6-3.5 9.6-8s-4.1-8.5-9.6-8.5z" fill="#fff"/></svg>
+    </span>
+    <span class="dock-ic ic-mail">
+      <svg viewBox="0 0 36 36"><rect x="7.6" y="11.2" width="20.8" height="14" rx="2.8" fill="#fff"/><path d="M8.6 13.3l9.4 6.5 9.4-6.5" fill="none" stroke="#2a86e8" stroke-width="1.9" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="dock-ic ic-notes">
+      <svg viewBox="0 0 36 36"><rect width="36" height="36" fill="#fffdf8"/><rect width="36" height="11.5" fill="#ffd54a"/><path d="M0 11.5h36" stroke="#e9b62a" stroke-width="1"/><g stroke="#d9d2c0" stroke-width="1.5" stroke-linecap="round"><path d="M8 18.5h20M8 23.5h20M8 28.5h13"/></g></svg>
+    </span>
+    <span class="dock-ic ic-terminal running">
+      <svg viewBox="0 0 36 36" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.5l5.8 5.5L9 23.5" stroke="#e9eef7" stroke-width="2.2"/><path d="M18 24h9" stroke="#e9eef7" stroke-width="2.2"/></svg>
+    </span>
+    <span class="dock-ic ic-photos">
+      <svg viewBox="0 0 36 36"><g transform="translate(18 18)">
+        <ellipse rx="2.7" ry="6.8" cy="-6.6" fill="#ffcc00"/><ellipse rx="2.7" ry="6.8" cy="-6.6" fill="#ff9500" transform="rotate(45)"/><ellipse rx="2.7" ry="6.8" cy="-6.6" fill="#ff3b30" transform="rotate(90)"/><ellipse rx="2.7" ry="6.8" cy="-6.6" fill="#ff2d92" transform="rotate(135)"/><ellipse rx="2.7" ry="6.8" cy="-6.6" fill="#a550ff" transform="rotate(180)"/><ellipse rx="2.7" ry="6.8" cy="-6.6" fill="#3478f6" transform="rotate(225)"/><ellipse rx="2.7" ry="6.8" cy="-6.6" fill="#30c7ec" transform="rotate(270)"/><ellipse rx="2.7" ry="6.8" cy="-6.6" fill="#34c759" transform="rotate(315)"/>
+      </g></svg>
+    </span>
+    <span class="dock-ic ic-settings">
+      <svg viewBox="0 0 36 36"><g fill="none" stroke="#f1f3f7" stroke-linecap="round"><circle cx="18" cy="18" r="5.6" stroke-width="3"/><g stroke-width="3.2"><path d="M18 8.6v2.2M18 25.2v2.2M8.6 18h2.2M25.2 18h2.2M11.4 11.4l1.6 1.6M23 23l1.6 1.6M24.6 11.4L23 13M13 23l-1.6 1.6"/></g></g><circle cx="18" cy="18" r="2" fill="#646d7e"/></svg>
+    </span>
+    <span class="dock-sep"></span>
+    <span class="dock-ic ic-trash">
+      <svg viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 12.5h15"/><path d="M14 12.5V10c0-.8.6-1.5 1.4-1.5h5.2c.8 0 1.4.7 1.4 1.5v2.5"/><path d="M12 12.5l.9 13c.1 1 .9 1.7 1.9 1.7h6.4c1 0 1.8-.7 1.9-1.7l.9-13"/><path d="M15.5 16.5v7M20.5 16.5v7"/></svg>
+    </span>
+  </div>
+
+  <!-- finale scrim + lockup -->
+  <div id="scrim"></div>
+  <div class="lock-glow" id="glow-lock"></div>
   <div class="lockup" id="lockup">
     <div class="lock-brand">
       <span class="brand-cn">飞鸿</span>
@@ -60,17 +216,36 @@
     </svg>
   </div>
 
+  <!-- macOS menu bar -->
   <div class="menubar">
-    <div class="mb-left">飞鸿</div>
+    <div class="mb-left">
+      <span class="mb-apple">
+        <svg viewBox="0 0 24 24" width="14" height="16" aria-hidden="true"><path fill="currentColor" d="M16.4 12.9c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.6-1.9-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.5 1.3-.1 1.8-.8 3.4-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.2-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-3.1-1.2-3.1-4.3zM14 5.8c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg>
+      </span>
+      <span class="mb-app-name">访达</span>
+      <span>文件</span><span>编辑</span><span>显示</span><span>前往</span><span>窗口</span><span>帮助</span>
+    </div>
     <div class="mb-right">
-      <span class="tray">
+      <span class="mb-ico wifi">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3.6 9.4a12.4 12.4 0 0 1 16.8 0"/><path d="M6.6 12.9a8 8 0 0 1 10.8 0"/><path d="M9.6 16.3a3.7 3.7 0 0 1 4.8 0"/><circle cx="12" cy="19.2" r="1.15" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="mb-ico battery">
+        <svg viewBox="0 0 28 14" width="25" height="13"><rect x="0.6" y="0.7" width="22" height="12.6" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/><rect x="2.4" y="2.5" width="16" height="9" rx="2.1" fill="currentColor"/><path d="M24.6 4.9v4.2c1-.4 1.5-1.1 1.5-2.1s-.5-1.7-1.5-2.1z" fill="currentColor" fill-opacity=".5"/></svg>
+      </span>
+      <span class="mb-ico">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.6 15.6l4.2 4.2"/></svg>
+      </span>
+      <span class="mb-ico">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="6" rx="3"/><rect x="3" y="13.5" width="18" height="6" rx="3"/><circle cx="7" cy="7.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="16.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="tray" title="飞鸿">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2.6" y="5.2" width="18.8" height="13.6" rx="2.8"/>
           <path d="M3.8 7.6 L12 13.1 L20.2 7.6"/>
         </svg>
         <i class="dot" id="trayDot"></i>
       </span>
-      <span class="mb-clock">12:11</span>
+      <span class="mb-clock">12月25日 周三 12:11</span>
     </div>
   </div>
 </div>

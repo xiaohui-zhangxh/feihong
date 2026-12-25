@@ -2188,9 +2188,19 @@ fn smooth(a: f32, b: f32, x: f32) -> f32 {
 // Headless scenes (for visual checks via --window feihong --scene ... --snap)
 // ---------------------------------------------------------------------------
 
+/// Sample letter for the headless scenes with a fixed timestamp, so demo footage
+/// (the README hero animation) stays consistent with the desktop clock around it.
+fn scene_letter(theme: Theme) -> Letter {
+    let mut l = crate::model::sample_letter(theme);
+    l.date = "2026.12.25".to_string();
+    l.time = "12:11".to_string();
+    l.stamp = "2026.12.25 · 12:11".to_string();
+    l
+}
+
 pub fn scene_rest(theme: Theme) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
-        let l = crate::model::sample_letter(theme);
+        let l = scene_letter(theme);
         s.current = Some(l);
         s.phase = Phase::Resting;
         s.anim_start = None;
@@ -2201,7 +2211,7 @@ pub fn scene_rest(theme: Theme) -> impl Fn(&mut Envelope) {
 
 pub fn scene_open(theme: Theme) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
-        let l = crate::model::sample_letter(theme);
+        let l = scene_letter(theme);
         s.current = Some(l);
         s.phase = Phase::Open;
         s.anim_start = None;
@@ -2212,7 +2222,7 @@ pub fn scene_open(theme: Theme) -> impl Fn(&mut Envelope) {
 
 fn scene_rest_at(theme: Theme, position: Position) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
-        let mut l = crate::model::sample_letter(theme);
+        let mut l = scene_letter(theme);
         l.position = position;
         s.current = Some(l);
         s.phase = Phase::Resting;
@@ -2224,7 +2234,7 @@ fn scene_rest_at(theme: Theme, position: Position) -> impl Fn(&mut Envelope) {
 
 fn scene_open_at(theme: Theme, position: Position) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
-        let mut l = crate::model::sample_letter(theme);
+        let mut l = scene_letter(theme);
         l.position = position;
         s.current = Some(l);
         s.phase = Phase::Open;
@@ -2254,7 +2264,7 @@ pub fn scene_scroll(theme: Theme) -> impl Fn(&mut Envelope) {
 
 pub fn scene_fly(theme: Theme) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
-        let l = crate::model::sample_letter(theme);
+        let l = scene_letter(theme);
         s.current = Some(l);
         s.phase = Phase::Flying;
         s.anim_start = None;
@@ -2265,7 +2275,7 @@ pub fn scene_fly(theme: Theme) -> impl Fn(&mut Envelope) {
 
 pub fn scene_opening(theme: Theme) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
-        let l = crate::model::sample_letter(theme);
+        let l = scene_letter(theme);
         s.current = Some(l);
         s.phase = Phase::Opening;
         s.anim_start = None;
@@ -2291,7 +2301,7 @@ pub fn scene_closing_long(theme: Theme) -> impl Fn(&mut Envelope) {
 
 pub fn scene_closing(theme: Theme) -> impl Fn(&mut Envelope) {
     move |s: &mut Envelope| {
-        let l = crate::model::sample_letter(theme);
+        let l = scene_letter(theme);
         s.current = Some(l);
         s.phase = Phase::Closing;
         // Pinned start at virtual t=0 so `--at SECONDS` samples a chosen moment of the effect.

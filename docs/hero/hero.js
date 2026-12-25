@@ -55,21 +55,26 @@
   class Layer {
     constructor(theme) {
       this.info = A.themes[theme];
+      this.scale = this.info.scale;
       this.el = $('frame-' + theme);
       this.img = this.el.querySelector('img');
       this.src = '';
     }
+    // The frame element sits at the anchor point where the 950x775 logical frame's centre
+    // lands on the desktop; crop rects are in 2x capture pixels. Assets are exported at
+    // 2x of their CSS size, so they map 1:1 onto Retina pixels without resampling.
     apply(src, crop) {
       if (this.src !== src) {
         this.src = src;
         this.img.src = src;
       }
       const [x, y, w, h] = crop;
+      const sc = this.scale;
       const s = this.img.style;
-      s.left = x / 2 - 475 + 'px';
-      s.top = y / 2 - 387.5 + 'px';
-      s.width = w / 2 + 'px';
-      s.height = h / 2 + 'px';
+      s.left = (x / 2 - 475) * sc + 'px';
+      s.top = (y / 2 - 387.5) * sc + 'px';
+      s.width = (w / 2) * sc + 'px';
+      s.height = (h / 2) * sc + 'px';
       this.el.style.display = 'block';
     }
     still(phase) {
@@ -183,7 +188,7 @@
 
   // ------------------------------------------------------------- main seek
   const els = {
-    gwarm: $('glow-warm'), gcyan: $('glow-cyan'), gverm: $('glow-verm'), glock: $('glow-lock'),
+    glock: $('glow-lock'), scrim: $('scrim'),
     trayDot: $('trayDot'), dust: $('dust'),
     capA1: $('capA1'), capA2: $('capA2'), capB: $('capB'),
     lockup: $('lockup'),
@@ -199,10 +204,10 @@
     for (let i = 0; i < 26; i++) {
       const el = document.createElement('span');
       el.className = 'dust';
-      const size = 1.1 + rnd() * 1.5;
+      const size = 1.1 + rnd() * 1.4;
       el.style.width = el.style.height = size.toFixed(2) + 'px';
       const warm = rnd() < 0.72;
-      el.style.background = warm ? '#ffe4b8' : '#c6e6f4';
+      el.style.background = warm ? '#ffe8c2' : '#d2ecf6';
       el.style.boxShadow = warm ? '0 0 6px rgba(255,220,160,0.55)' : '0 0 6px rgba(170,220,240,0.5)';
       els.dust.appendChild(el);
       motes.push({
@@ -215,7 +220,7 @@
         ky: 1 + Math.floor(rnd() * 2),
         kt: 2 + Math.floor(rnd() * 3),
         ph: rnd() * Math.PI * 2,
-        base: 0.10 + rnd() * 0.20,
+        base: 0.08 + rnd() * 0.14,
       });
     }
     return motes;
@@ -241,12 +246,10 @@
       fly: TL.fFly, open: TL.fOpen, hold: TL.fHold, close: TL.fClose,
     });
 
-    // ---- ambient theme glows
-    els.gwarm.style.opacity = (0.95 * envelope(t, 0.36, 1.9, 4.72, 5.92)).toFixed(3);
-    els.gcyan.style.opacity = (0.95 * envelope(t, 5.72, 7.0, 8.72, 9.72)).toFixed(3);
-    els.gverm.style.opacity = (0.95 * envelope(t, 6.12, 7.5, 9.25, 10.32)).toFixed(3);
+    // ---- finale scrim & glow (dims the desktop behind the brand lockup)
     const lockO = envelope(t, TL.lockIn[0], TL.lockIn[1], TL.lockOut[0], TL.lockOut[1]);
-    els.glock.style.opacity = (0.9 * lockO).toFixed(3);
+    els.scrim.style.opacity = lockO.toFixed(3);
+    els.glock.style.opacity = (0.95 * lockO).toFixed(3);
 
     // ---- tray lamp lights while letters are on screen
     const lamp = Math.max(
@@ -265,7 +268,8 @@
     setFade(els.capB, cb.o, 10 * (1 - cb.settle));
 
     // ---- finale lockup
-    const li = captionWindow(t, TL.lockIn[0], TL.lockIn[1], TL.lockOut[0], TL.lockOut[1]);
+    // brand text clears before the scrim lifts, so the desktop never shows through the title
+    const li = captionWindow(t, TL.lockIn[0], TL.lockIn[1], TL.lockOut[0] - 0.1, TL.lockOut[1] - 0.18);
     setFade(els.lockup, li.o, 14 * (1 - li.settle));
     els.lockup.style.transform += ` scale(${(0.985 + 0.015 * li.settle).toFixed(4)})`;
     els.lockup.style.transformOrigin = '600px 320px';

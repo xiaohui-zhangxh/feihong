@@ -23,8 +23,8 @@ BUILD = HERE / "build"
 FPS_OUT = 20  # 50 ms per GIF frame
 
 GIF_W, GIF_H = 900, 506   # 16:9, rendered ~1:1 by GitHub's README column
-GIF_COLORS = 160
-POSTER_FRAME = int(11.4 * FPS_OUT)  # lockup held still
+GIF_COLORS = 224          # the desktop wallpaper's sky gradient bands below this
+POSTER_FRAME = int(11.7 * FPS_OUT)  # brand fully in, desktop scrim at full
 
 
 def serve() -> tuple[socketserver.TCPServer, int]:
@@ -124,23 +124,18 @@ def encode() -> None:
         sys.exit("no frames (run --all first)")
 
     gif = REPO / "docs" / "preview.gif"
-    raw = BUILD / "preview.raw.gif"
+    # stats_mode=full: the static desktop wallpaper needs palette entries too, otherwise
+    # the sky gradient bands badly around the sun.
     vf = (
         f"scale={GIF_W}:{GIF_H}:flags=lanczos,split[s0][s1];"
-        f"[s0]palettegen=max_colors={GIF_COLORS}:stats_mode=diff[p];"
+        f"[s0]palettegen=max_colors={GIF_COLORS}:stats_mode=full[p];"
         "[s1][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
     )
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-framerate", str(FPS_OUT),
         "-i", str(frames / "f_%04d.png"),
-        "-vf", vf, "-loop", "0", str(raw),
+        "-vf", vf, "-loop", "0", str(gif),
     ], check=True)
-    # ImageMagick's optimizer rewrites frame rectangles/disposal ~5% smaller.
-    try:
-        subprocess.run(["magick", str(raw), "-layers", "Optimize", str(gif)], check=True)
-    except (OSError, subprocess.CalledProcessError):
-        raw.replace(gif)
-    raw.unlink(missing_ok=True)
     print(f"gif: {gif} {gif.stat().st_size / 1e6:.2f} MB  {GIF_W}x{GIF_H} @ {FPS_OUT}fps  {n} frames")
 
     # Static poster (Retina 2x, WebP) for people who need one still.
